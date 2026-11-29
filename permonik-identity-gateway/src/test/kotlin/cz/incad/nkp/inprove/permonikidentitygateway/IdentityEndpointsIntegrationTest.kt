@@ -138,6 +138,55 @@ constructor(
             }
     }
 
+    @Test
+    fun updatingFederatedUserPreservesIdentityProviderProfile() {
+        val session = login("admin", "admin")
+        val federated =
+            users.save(
+                UserEntity(
+                    username = "federated@example.test",
+                    email = "federated@example.test",
+                    firstName = "Federated",
+                    lastName = "User",
+                    role = UserRole.USER,
+                    active = true,
+                    samlIdpEntityId = "https://idp.example.test/shibboleth",
+                    samlEppn = "federated@example.test",
+                )
+            )
+        val federatedId = requireNotNull(federated.id)
+        val ownerId = UUID.randomUUID().toString()
+
+        mvc.put("/api/user/{id}", federatedId) {
+                this.session = session
+                with(csrf())
+                contentType = MediaType.APPLICATION_JSON
+                content =
+                    """
+                    {
+                      "id": "${federated.id}",
+                      "email": "changed@example.test",
+                      "userName": "changed@example.test",
+                      "firstName": "Changed",
+                      "lastName": "By admin",
+                      "role": "ADMIN",
+                      "active": true,
+                      "owners": ["$ownerId"]
+                    }
+                """
+                        .trimIndent()
+            }
+            .andExpect { status { isOk() } }
+
+        val updated = requireNotNull(users.findByIdOrNull(federatedId))
+        assertEquals("federated@example.test", updated.username)
+        assertEquals("federated@example.test", updated.email)
+        assertEquals("Federated", updated.firstName)
+        assertEquals("User", updated.lastName)
+        assertEquals(UserRole.ADMIN, updated.role)
+        assertEquals(setOf(ownerId), updated.owners)
+    }
+
     /** Grants source editing and exports without user or reference administration. */
     @Test
     fun regularUserCanEditSourcesAndManageTemplatesButCannotListUsers() {

@@ -32,13 +32,14 @@ class IdentityService(
     @Transactional
     fun update(id: UUID, input: UserDto): IdentityPrincipal {
         val user = users.findByIdOrNull(id) ?: throw ResponseStatusException(NOT_FOUND)
+        val profileManagedByIdentityProvider = user.samlEppn != null
         val updated =
             user
                 .copy(
-                    username = input.userName.normalized(),
-                    email = input.email.normalized(),
-                    firstName = input.firstName.trim(),
-                    lastName = input.lastName.trim(),
+                    username = if (profileManagedByIdentityProvider) user.username else input.userName.normalized(),
+                    email = if (profileManagedByIdentityProvider) user.email else input.email.normalized(),
+                    firstName = if (profileManagedByIdentityProvider) user.firstName else input.firstName.trim(),
+                    lastName = if (profileManagedByIdentityProvider) user.lastName else input.lastName.trim(),
                     role = input.role,
                     active = input.active,
                 )
