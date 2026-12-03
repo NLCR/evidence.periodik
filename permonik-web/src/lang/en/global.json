@@ -282,6 +282,7 @@
     "help_desc_3": "The line may be colored green (all specimens are fine) or orange (some of the specimens have a defect)",
     "synchronize_years_between_views": "Synchronize calendar<br />and table dates",
     "detailed_volume_overview": "Detailed volume overview",
+    "volume_template_status": "Scanning template: {{state}}",
     "duplicate_dialog_title": "Duplicate entry",
     "duplicate_dialog_description": "Select the date for which a new record will be entered",
     "duplicate_attachment_requires_regular": "Supplements can be entered only on dates where at least one other regular issue already exists.",

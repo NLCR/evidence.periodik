@@ -8,6 +8,7 @@ import {
   getTemplateStateIcon,
   getTemplateStateLabel,
   type TemplateState,
+  templateStateColors,
 } from '@/components/prepare-scan-modal/schemas/templateStateSchema'
 import {
   type TTemplateItem,
@@ -58,14 +59,15 @@ const TemplatePreviewHeader: FC<TTemplatePreviewHeaderProps> = ({
           <Chip
             icon={getTemplateStateIcon(currentState)}
             label={getTemplateStateLabel(currentState)}
-            color="primary"
             variant="outlined"
             sx={{
               fontWeight: 600,
               borderRadius: 2,
               px: 0.5,
-              bgcolor: 'primary.50',
-              borderColor: 'primary.200',
+              color: templateStateColors[currentState],
+              borderColor: 'currentColor',
+              '& .MuiChip-icon': { color: 'inherit' },
+              '& .MuiChip-label': { translate: '0 2px' },
             }}
           />
         )}

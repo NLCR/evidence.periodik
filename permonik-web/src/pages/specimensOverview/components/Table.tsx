@@ -28,6 +28,10 @@ import { useMeQuery } from '../../../api/user'
 import { useFormatDate } from '../../../utils/date'
 import { StripedDataGrid } from '../../volumeManagement/components/SpecimensTable'
 import DuplicateVolumeButton from '../../../components/DuplicateVolumeButton'
+import { useTemplateStatesQuery } from '@/api/prepareScanModal'
+import { type TemplateState } from '@/components/prepare-scan-modal/schemas/templateStateSchema'
+import { hasPermission } from '@/schema/user'
+import VolumeTemplateStateIndicator from './VolumeTemplateStateIndicator'
 
 const getSpecimenState = (sp: TSpecimenOverview, t: TFunction) => {
   if (sp.damageTypes) {
@@ -110,8 +114,10 @@ const getSpecimenState = (sp: TSpecimenOverview, t: TFunction) => {
 const OwnersBarCodeCell: FC<{
   row: TSpecimenOverview
   ownerId: string
+  templateState: TemplateState | undefined
+  templateStateLoading: boolean
   setModalData: (row: TSpecimenOverview) => void
-}> = ({ row, ownerId, setModalData }) => {
+}> = ({ row, ownerId, templateState, templateStateLoading, setModalData }) => {
   const { t, i18n } = useTranslation()
 
   const { metaTitleId } = useParams()
@@ -126,6 +132,10 @@ const OwnersBarCodeCell: FC<{
         flexWrap: 'nowrap',
       }}
     >
+      <VolumeTemplateStateIndicator
+        state={templateState}
+        loading={templateStateLoading}
+      />
       <Box
         sx={{
           textDecoration: 'none',
@@ -135,6 +145,7 @@ const OwnersBarCodeCell: FC<{
             color: theme.palette.primary.main,
           },
           cursor: 'pointer',
+          translate: '0 2px',
         }}
         onClick={() => setModalData(row)}
       >
@@ -194,8 +205,21 @@ const Table: FC<Props> = ({ metaTitle }) => {
   const {
     data: specimens,
     isFetching: specimensFetching,
+    isPlaceholderData,
     // isError: specimensError,
   } = useSpecimenListQuery(metaTitle.id)
+
+  const volumeIds = useMemo(
+    () =>
+      [...new Set(specimens?.specimens.map(({ volumeId }) => volumeId))].sort(),
+    [specimens?.specimens]
+  )
+  const canSeeTemplateStates = hasPermission(me, 'TEMPLATE_MANAGE')
+  const { data: templateStates, isLoading: templateStatesLoading } =
+    useTemplateStatesQuery(
+      volumeIds,
+      canSeeTemplateStates && !isPlaceholderData
+    )
 
   const columns = useMemo<GridColDef<TSpecimenOverview>[]>(() => {
     return [
@@ -250,6 +274,12 @@ const Table: FC<Props> = ({ metaTitle }) => {
                   <OwnersBarCodeCell
                     row={row}
                     ownerId={o.id}
+                    templateState={
+                      canSeeTemplateStates
+                        ? templateStates?.[row.volumeId]
+                        : undefined
+                    }
+                    templateStateLoading={templateStatesLoading}
                     setModalData={setModalData}
                   />
                 )
@@ -265,6 +295,9 @@ const Table: FC<Props> = ({ metaTitle }) => {
     editions,
     specimens?.owners,
     formatDate,
+    canSeeTemplateStates,
+    templateStates,
+    templateStatesLoading,
   ])
 
   return (

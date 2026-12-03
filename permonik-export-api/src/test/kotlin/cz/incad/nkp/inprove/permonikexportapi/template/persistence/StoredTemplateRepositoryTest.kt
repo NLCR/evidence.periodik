@@ -187,6 +187,11 @@ constructor(
     fun retainsDeletedHistoryButAllowsOnlyOneActiveTemplate() {
         val original = template()
         val saved = templates.save(original)
+        val requestedVolumes = listOf(saved.primaryVolumeId, UUID.randomUUID().toString())
+        assertEquals(
+            listOf(ActiveTemplateState(saved.primaryVolumeId, saved.state)),
+            templates.findActiveStates(requestedVolumes),
+        )
         assertThrows(DataIntegrityViolationException::class.java) {
             templates.save(original)
         }
@@ -198,6 +203,7 @@ constructor(
                 )
             )
         assertNull(templates.findActiveByVolumeId(saved.primaryVolumeId))
+        assertTrue(templates.findActiveStates(requestedVolumes).isEmpty())
         assertTrue(templates.findById(requireNotNull(deleted.id)).isPresent)
         val recreated = templates.save(original)
         assertEquals(7, requireNotNull(recreated.id).version())
@@ -598,7 +604,7 @@ constructor(
 
     companion object {
         private val postgres =
-                  PostgreSQLContainer("postgres:19.0").withPassword(UUID.randomUUID().toString()).apply {
+            PostgreSQLContainer("postgres:19.0").withPassword(UUID.randomUUID().toString()).apply {
                 start()
             }
 

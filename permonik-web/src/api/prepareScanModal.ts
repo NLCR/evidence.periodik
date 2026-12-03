@@ -8,6 +8,17 @@ import {
 import { api, queryClient } from './index'
 
 const templateQueryKey = (volumeId?: string) => ['volume', volumeId, 'template']
+const templateStatesQueryKey = ['export', 'template-states']
+
+export const useTemplateStatesQuery = (volumeIds: string[], enabled: boolean) =>
+  useQuery({
+    queryKey: [...templateStatesQueryKey, volumeIds],
+    queryFn: ({ signal }) =>
+      api()
+        .post('export/template-states', { json: { volumeIds }, signal })
+        .json<Partial<Record<string, TemplateState>>>(),
+    enabled: enabled && volumeIds.length > 0,
+  })
 
 const requireVolumeId = (volumeId?: string) => {
   if (!volumeId) throw new Error('Volume ID is required')
@@ -90,11 +101,13 @@ export const useGeneratePrepareScanTemplateMutation = (volumeId?: string) =>
           queryClient.getQueryData<TTemplate>(templateQueryKey(id))
       )
     },
-    onSuccess: (template) =>
+    onSuccess: (template) => {
       queryClient.setQueryData(
         templateQueryKey(requireVolumeId(volumeId)),
         template
-      ),
+      )
+      void queryClient.invalidateQueries({ queryKey: templateStatesQueryKey })
+    },
   })
 
 export const useSavePrepareScanTemplateMutation = (volumeId?: string) =>
@@ -130,11 +143,13 @@ export const useTransitionPrepareScanTemplateMutation = (volumeId?: string) =>
         .json<TTemplate>()
       return withVisible(response, template)
     },
-    onSuccess: (template) =>
+    onSuccess: (template) => {
       queryClient.setQueryData(
         templateQueryKey(requireVolumeId(volumeId)),
         template
-      ),
+      )
+      void queryClient.invalidateQueries({ queryKey: templateStatesQueryKey })
+    },
   })
 
 export const useSynchronizePrepareScanTemplateMutation = (volumeId?: string) =>
@@ -163,9 +178,11 @@ export const useDeletePrepareScanTemplateMutation = (volumeId?: string) =>
     mutationFn: async () => {
       await api().delete(`export/volume/${requireVolumeId(volumeId)}/template`)
     },
-    onSuccess: () =>
+    onSuccess: () => {
       queryClient.removeQueries({
         queryKey: templateQueryKey(requireVolumeId(volumeId)),
         exact: true,
-      }),
+      })
+      void queryClient.invalidateQueries({ queryKey: templateStatesQueryKey })
+    },
   })
