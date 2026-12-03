@@ -12,6 +12,7 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { type FC, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import LibraryColumnHeader from './LibraryColumnHeader'
 import VolumeCard from './VolumeCard'
 import { type PlanDigitalizationResponse } from './schemas'
 
@@ -45,16 +46,35 @@ const LibrariesTable: FC<Props> = ({ data }) => {
     })
   }
 
-  const libraryColumns = useMemo(() => {
-    const map = new Map<string, { id: string; shorthand: string }>()
-
-    data.forEach((yearItem) => {
-      yearItem.libraries.forEach((library) => {
-        if (!map.has(library.id)) {
-          map.set(library.id, { id: library.id, shorthand: library.shorthand })
-        }
-      })
+  const changeColumnSelection = (
+    volumes: ReadonlyMap<string, number>,
+    checked: boolean
+  ) => {
+    setSelectedVolumes((previous) => {
+      const next = new Map(previous)
+      for (const [id, pages] of volumes) {
+        if (checked) next.set(id, pages)
+        else next.delete(id)
+      }
+      return next
     })
+  }
+
+  const libraryColumns = useMemo(() => {
+    const map = new Map<
+      string,
+      { id: string; shorthand: string; volumes: Map<string, number> }
+    >()
+
+    for (const { libraries } of data) {
+      for (const { id, shorthand, volumes } of libraries) {
+        const column = map.get(id) ?? { id, shorthand, volumes: new Map() }
+        for (const volume of volumes) {
+          column.volumes.set(volume.id, volume.pagesCount)
+        }
+        map.set(id, column)
+      }
+    }
 
     return Array.from(map.values()).sort(
       (a, b) =>
@@ -124,7 +144,15 @@ const LibrariesTable: FC<Props> = ({ data }) => {
                 {t('plan_digitalization_modal.year', { defaultValue: 'Rok' })}
               </TableCell>
               {libraryColumns.map((library) => (
-                <TableCell key={library.id}>{library.shorthand}</TableCell>
+                <LibraryColumnHeader
+                  key={library.id}
+                  shorthand={library.shorthand}
+                  volumes={library.volumes}
+                  selectedVolumes={selectedVolumes}
+                  onSelectionChange={(checked) =>
+                    changeColumnSelection(library.volumes, checked)
+                  }
+                />
               ))}
             </TableRow>
           </TableHead>
