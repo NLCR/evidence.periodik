@@ -2,8 +2,6 @@ package cz.incad.nkp.inprove.permonikexportapi.planning
 
 import cz.incad.nkp.inprove.permonikexportapi.core.CoreVolumeClient
 import cz.incad.nkp.inprove.permonikexportapi.template.LocalizedName
-import cz.incad.nkp.inprove.permonikexportapi.template.MutationMark
-import cz.incad.nkp.inprove.permonikexportapi.template.MutationMarkType
 import io.grpc.Status
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.doReturn
@@ -65,7 +63,8 @@ class TemplatePlanningControllerTest {
     @Test
     fun returnsFacetItemsWithSeparateCounts() {
         val core = mock(CoreVolumeClient::class.java)
-        val query = TemplatePlanningQuery("title", 1900, 2000)
+        val noEdition = MutationalEditionFilter(type = PlanningEditionType.NONE)
+        val query = TemplatePlanningQuery("title", 1900, 2000, mutationalEdition = noEdition)
         doReturn(
                 PlanningFacets(
                     mutations =
@@ -79,7 +78,11 @@ class TemplatePlanningControllerTest {
                             )
                         ),
                     mutationalEditions =
-                        listOf(PlanningFacet(MutationMark("***", MutationMarkType.MARK), 1)),
+                        listOf(
+                            PlanningFacet(MutationalEditionFilter("***", PlanningEditionType.MARK), 1),
+                            PlanningFacet(noEdition, 2),
+                            PlanningFacet(MutationalEditionFilter(type = PlanningEditionType.UNMARKED), 3),
+                        ),
                 )
             )
             .`when`(core)
@@ -92,7 +95,7 @@ class TemplatePlanningControllerTest {
                 post("/api/export/template-planning/facets")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
-                        """{"metaTitleId":"title","yearFrom":1900,"yearTo":2000,"mutation":null,"mutationalEdition":null}"""
+                        """{"metaTitleId":"title","yearFrom":1900,"yearTo":2000,"mutationalEdition":{"type":"NONE"}}"""
                     )
             )
             .andExpect(status().isOk)
@@ -102,6 +105,10 @@ class TemplatePlanningControllerTest {
             .andExpect(jsonPath("$.mutationalEditions[0].item.type").value("MARK"))
             .andExpect(jsonPath("$.mutationalEditions[0].item.mark").value("***"))
             .andExpect(jsonPath("$.mutationalEditions[0].count").value(1))
+            .andExpect(jsonPath("$.mutationalEditions[1].item.type").value("NONE"))
+            .andExpect(jsonPath("$.mutationalEditions[1].count").value(2))
+            .andExpect(jsonPath("$.mutationalEditions[2].item.type").value("UNMARKED"))
+            .andExpect(jsonPath("$.mutationalEditions[2].count").value(3))
     }
 
     /** Keeps the gRPC diagnostic visible in HTTP while identifying timeouts for localization. */

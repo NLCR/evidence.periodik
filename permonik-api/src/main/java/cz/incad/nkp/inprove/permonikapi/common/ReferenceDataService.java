@@ -152,16 +152,22 @@ public class ReferenceDataService {
         }
     }
 
+    public static final String NO_MUTATIONAL_EDITION = "NONE";
+
     private static List<String> planningEditionFilters(
             @Nullable String mutationMark, @Nullable String mutationMarkType) {
+        if (NO_MUTATIONAL_EDITION.equals(mutationMarkType)) {
+            return List.of(
+                    exact(MUTATION_MARK_TYPE_FIELD, "MARK"),
+                    "((*:* AND NOT " + MUTATION_MARK_FIELD + ":[* TO *]) OR "
+                            + exact(MUTATION_MARK_FIELD, "") + ")");
+        }
         var filters = new ArrayList<String>();
         if (mutationMarkType != null) {
             filters.add(exact(MUTATION_MARK_TYPE_FIELD, mutationMarkType));
         }
         if (mutationMark != null) {
             filters.add(exact(MUTATION_MARK_FIELD, mutationMark));
-        } else if ("UNMARKED".equals(mutationMarkType)) {
-            filters.add("-" + MUTATION_MARK_FIELD + ":[* TO *]");
         }
         return filters;
     }
@@ -226,7 +232,9 @@ public class ReferenceDataService {
                 Map.of(
                         "MARK", queryFacet(planningEditionFilters(null, "MARK"), editionMarks),
                         "NUMBER", queryFacet(planningEditionFilters(null, "NUMBER"), editionMarks),
-                        "UNMARKED", queryFacet(planningEditionFilters(null, "UNMARKED"), Map.of()));
+                        "UNMARKED", queryFacet(planningEditionFilters(null, "UNMARKED"), Map.of()),
+                        NO_MUTATIONAL_EDITION,
+                                queryFacet(planningEditionFilters(null, NO_MUTATIONAL_EDITION), Map.of()));
         var mutations =
                 queryFacet(
                         planningEditionFilters(filters.mutationMark(), filters.mutationMarkType()),
@@ -261,8 +269,10 @@ public class ReferenceDataService {
                 if (!mark.isBlank()) counts.add(new EditionCount(type, mark, bucket.getCount()));
             }
         }
-        long unmarked = editions.getQueryFacet("UNMARKED").getCount();
-        if (unmarked > 0) counts.add(new EditionCount("UNMARKED", null, unmarked));
+        for (String type : List.of(NO_MUTATIONAL_EDITION, "UNMARKED")) {
+            long count = editions.getQueryFacet(type).getCount();
+            if (count > 0) counts.add(new EditionCount(type, null, count));
+        }
         return counts;
     }
 

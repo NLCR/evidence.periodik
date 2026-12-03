@@ -226,9 +226,10 @@ Both planning REST endpoints require numeric year bounds in `1–9999`, in
 ascending order. The internal `QueryPlanningVolumes` RPC still allows missing bounds.
 
 Absent mutation ID means no filter; a present blank ID is invalid. An absent
-`mutational_edition` means no filter. A nonblank mark is matched exactly; type, if
-present, must be `MARK`, `NUMBER` or `UNMARKED` and also match exactly. An absent or
-blank mark is allowed only with type `UNMARKED`, which then filters only by type.
+`mutational_edition` means no filter. A nonblank mark is matched exactly, with an
+optional `MARK` or `NUMBER` type constraint. An absent or blank mark requires
+`UNMARKED` (explicitly unmarked edition, matched by type alone) or `NONE`
+(`MARK` with a missing or empty stored mark, meaning no mutational edition).
 Description never participates. At the REST boundary, use `null` or omit the
 field for no edition filter; an empty object returns HTTP 400. Invalid gRPC
 filter combinations return `INVALID_ARGUMENT`.
@@ -236,7 +237,7 @@ filter combinations return `INVALID_ARGUMENT`.
 `QueryPlanningFacets` uses the same volume overlap filters and requires both year
 bounds. A single Solr request counts each volume once. Mutation counts apply the
 selected edition, and edition counts apply the selected mutation. Editions are
-distinguished by type and mark; `UNMARKED` counts records with no stored mark.
+distinguished by the same type and mark rules as the planning results.
 Mutation buckets include the localized names already stored on the matching
 volumes. If stored names differ, the most frequent value per language is used.
 Core returns no volume or specimen records and rejects partial counts.

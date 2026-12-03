@@ -79,7 +79,13 @@ const Filters = ({
         label={t('plan_digitalization_modal.mutational_edition')}
         disabled={selectsDisabled}
         getKey={editionKey}
-        getLabel={(item) => getMutationMarkLabel(item, 'long')}
+        getLabel={(item) => {
+          if (item.type === 'NONE')
+            return t('plan_digitalization_modal.no_edition')
+          if (item.type === 'UNMARKED')
+            return t('plan_digitalization_modal.unmarked_edition')
+          return getMutationMarkLabel({ ...item, type: item.type })
+        }}
       />
       <Box
         sx={{ minHeight: { md: 56 }, display: 'flex', alignItems: 'center' }}
