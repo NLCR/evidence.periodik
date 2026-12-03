@@ -1,183 +1,32 @@
-import { type FC, useMemo, useState } from 'react'
+import { type FC, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  type GridColDef,
-  type GridRenderCellParams,
-} from '@mui/x-data-grid-pro'
-import Tooltip from '@mui/material/Tooltip'
-import Box from '@mui/material/Box'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import { green, grey, orange, red } from '@mui/material/colors'
-import { type TFunction } from 'i18next'
+import { gridClasses, type GridColDef } from '@mui/x-data-grid-pro'
+import Button from '@mui/material/Button'
+import { useNavigate } from 'react-router-dom'
 import { type TMetaTitle } from '../../../schema/metaTitle'
 import { useMutationListQuery } from '../../../api/mutation'
 import { useEditionListQuery } from '../../../api/edition'
 import { useOwnerListQuery } from '../../../api/owner'
 import { useSpecimenListQuery } from '../../../api/specimen'
 import { type TSpecimenOverview } from '../../../schema/specimen'
-import { damageTypes } from '../../../utils/constants'
-import { useSpecimensOverviewStore } from '../../../slices/useSpecimensOverviewStore'
-import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined'
+import { getMutationMarkLabel } from '../../../utils/mutationMark'
+import { toast } from 'react-toastify'
 import VolumeStatsModalContent from '../../../components/VolumeStatsModalContent'
 import ModalContainer from '../../../components/ModalContainer'
 import { useLanguageCode } from '../../../hooks/useLanguageCode'
 import { useMuiTableLang } from '../../../hooks/useMuiTableLang'
 import { generateVolumeUrlWithParams } from '../../../utils/generateVolumeUrlWithParams'
-import theme from '../../../theme'
 import { useMeQuery } from '../../../api/user'
 import { useFormatDate } from '../../../utils/date'
 import { StripedDataGrid } from '../../volumeManagement/components/SpecimensTable'
 import DuplicateVolumeButton from '../../../components/DuplicateVolumeButton'
-import { useTemplateStatesQuery } from '@/api/prepareScanModal'
-import { type TemplateState } from '@/components/prepare-scan-modal/schemas/templateStateSchema'
+import { useVolumeTemplateStates } from './useVolumeTemplateStates'
 import { hasPermission } from '@/schema/user'
-import VolumeTemplateStateIndicator from './VolumeTemplateStateIndicator'
-
-const getSpecimenState = (sp: TSpecimenOverview, t: TFunction) => {
-  if (sp.damageTypes) {
-    if (!sp.damageTypes.length) {
-      return (
-        <Tooltip title={t('tooltip_states.uncontrolled')}>
-          <Box
-            sx={(theme) => ({
-              width: '15px',
-              height: '15px',
-              borderRadius: '50%',
-              border: `1px solid ${theme.palette.grey['700']}`,
-              backgroundColor: grey['100'],
-            })}
-          />
-        </Tooltip>
-      )
-    }
-    if (sp.damageTypes.includes('ChS')) {
-      return (
-        <Tooltip title={t('tooltip_states.missing_page')}>
-          <Box
-            sx={(theme) => ({
-              width: '15px',
-              height: '15px',
-              borderRadius: '50%',
-              border: `1px solid ${theme.palette.grey['700']}`,
-              backgroundColor: red['700'],
-            })}
-          />
-        </Tooltip>
-      )
-    }
-    if (sp.damageTypes.some((st) => damageTypes.includes(st) && st !== 'OK')) {
-      return (
-        <Tooltip title={t('tooltip_states.damaged_document')}>
-          <Box
-            sx={(theme) => ({
-              width: '15px',
-              height: '15px',
-              borderRadius: '50%',
-              border: `1px solid ${theme.palette.grey['700']}`,
-              backgroundColor: orange['700'],
-            })}
-          />
-        </Tooltip>
-      )
-    }
-
-    return (
-      <Tooltip title={t('tooltip_states.complete')}>
-        <Box
-          sx={(theme) => ({
-            width: '15px',
-            height: '15px',
-            borderRadius: '50%',
-            border: `1px solid ${theme.palette.grey['700']}`,
-            backgroundColor: green['700'],
-          })}
-        />
-      </Tooltip>
-    )
-  }
-
-  return (
-    <Tooltip title={t('tooltip_states.uncontrolled')}>
-      <Box
-        sx={(theme) => ({
-          width: '15px',
-          height: '15px',
-          borderRadius: '50%',
-          border: `1px solid ${theme.palette.grey['700']}`,
-          backgroundColor: theme.palette.grey['100'],
-        })}
-      />
-    </Tooltip>
-  )
-}
-
-const OwnersBarCodeCell: FC<{
-  row: TSpecimenOverview
-  ownerId: string
-  templateState: TemplateState | undefined
-  templateStateLoading: boolean
-  setModalData: (row: TSpecimenOverview) => void
-}> = ({ row, ownerId, templateState, templateStateLoading, setModalData }) => {
-  const { t, i18n } = useTranslation()
-
-  const { metaTitleId } = useParams()
-
-  return row.ownerId === ownerId ? (
-    <Box
-      sx={{
-        display: 'flex',
-        gap: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexWrap: 'nowrap',
-      }}
-    >
-      <VolumeTemplateStateIndicator
-        state={templateState}
-        loading={templateStateLoading}
-      />
-      <Box
-        sx={{
-          textDecoration: 'none',
-          color: theme.palette.primary.light,
-          transition: 'color 0.1s',
-          ':hover': {
-            color: theme.palette.primary.main,
-          },
-          cursor: 'pointer',
-          translate: '0 2px',
-        }}
-        onClick={() => setModalData(row)}
-      >
-        {row.barCode}
-      </Box>
-      <Box
-        sx={{
-          textDecoration: 'none',
-          color: theme.palette.primary.light,
-          transition: 'color 0.1s',
-          ':hover': {
-            color: theme.palette.primary.main,
-          },
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-        component={RouterLink}
-        to={generateVolumeUrlWithParams(
-          `/${i18n.resolvedLanguage}/${t('urls.volume_overview')}/${
-            row.volumeId
-          }`,
-          metaTitleId || '',
-          row.id
-        )}
-      >
-        <DriveFileMoveOutlinedIcon />
-      </Box>
-      <Box>{getSpecimenState(row, t)}</Box>
-    </Box>
-  ) : undefined
-}
+import OwnerVolumesCell from './OwnerVolumesCell'
+import {
+  useGroupedSpecimenRows,
+  type GroupedRow,
+} from './useGroupedSpecimenRows'
 
 type Props = {
   metaTitle: TMetaTitle
@@ -190,10 +39,6 @@ const Table: FC<Props> = ({ metaTitle }) => {
   const navigate = useNavigate()
 
   const [modalData, setModalData] = useState<TSpecimenOverview | null>(null)
-  const pagination = useSpecimensOverviewStore((state) => state.pagination)
-  const setPagination = useSpecimensOverviewStore(
-    (state) => state.setPagination
-  )
 
   const { data: mutations } = useMutationListQuery()
   const { data: editions } = useEditionListQuery()
@@ -203,44 +48,43 @@ const Table: FC<Props> = ({ metaTitle }) => {
   const { data: me } = useMeQuery()
 
   const {
-    data: specimens,
+    pages,
     isFetching: specimensFetching,
-    isPlaceholderData,
-    // isError: specimensError,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
   } = useSpecimenListQuery(metaTitle.id)
 
-  const volumeIds = useMemo(
-    () =>
-      [...new Set(specimens?.specimens.map(({ volumeId }) => volumeId))].sort(),
-    [specimens?.specimens]
-  )
-  const canSeeTemplateStates = hasPermission(me, 'TEMPLATE_MANAGE')
-  const { data: templateStates, isLoading: templateStatesLoading } =
-    useTemplateStatesQuery(
-      volumeIds,
-      canSeeTemplateStates && !isPlaceholderData
-    )
+  const { rows, ownerIds } = useGroupedSpecimenRows(pages)
 
-  const columns = useMemo<GridColDef<TSpecimenOverview>[]>(() => {
+  const canSeeTemplateStates = hasPermission(me, 'TEMPLATE_MANAGE')
+  const { loadTemplateStates, templateStates, loadingVolumeIds } =
+    useVolumeTemplateStates()
+
+  useEffect(() => {
+    if (!canSeeTemplateStates) return
+    for (const page of pages ?? []) {
+      loadTemplateStates(page.specimens.map(({ volumeId }) => volumeId))
+    }
+  }, [canSeeTemplateStates, loadTemplateStates, pages])
+
+  const columns: GridColDef<GroupedRow>[] = useMemo(() => {
     return [
-      {
-        field: 'mutationId',
-        headerName: t('table.mutations'),
-        valueFormatter: (value) => {
-          return mutations?.find((m) => m.id === value)?.name[languageCode]
-        },
-      },
       {
         field: 'publicationDate',
         headerName: t('table.publication_date'),
-        flex: 1,
-        valueFormatter: (value) => {
-          return formatDate(value, { includeDayName: true })
-        },
+        width: 110,
+        valueFormatter: (_, row) =>
+          formatDate(row.publicationDate.slice(0, 10), {
+            includeDayName: true,
+          }),
       },
       {
         field: 'name',
         headerName: t('table.name'),
+        minWidth: 170,
+        flex: 1,
       },
       {
         field: 'editionId',
@@ -250,40 +94,48 @@ const Table: FC<Props> = ({ metaTitle }) => {
         },
       },
       {
+        field: 'mutationId',
+        headerName: t('table.mutations'),
+        valueFormatter: (value) => {
+          return mutations?.find((m) => m.id === value)?.name[languageCode]
+        },
+      },
+      {
+        field: 'mutationMark',
+        headerName: t('table.mutation_mark_short'),
+        description: t('common.fields.mutation_mark'),
+        width: 88,
+        valueFormatter: (_, row) => getMutationMarkLabel(row.mutationMark),
+      },
+      {
         field: 'number',
         headerName: t('table.number'),
-        renderCell: (params: GridRenderCellParams<TSpecimenOverview>) => {
-          const { row } = params
-          return row.isAttachment ? row.attachmentNumber : row.number
-        },
+        width: 64,
+        valueGetter: (_, row) =>
+          row.isAttachment ? row.attachmentNumber : row.number,
       },
       {
         field: 'pagesCount',
         headerName: t('table.pages_count'),
+        width: 78,
       },
       ...(owners
         ? owners
-            .filter((o) => specimens?.owners.includes(o.id))
-            .map((o) => ({
+            .filter((o) => ownerIds.has(o.id))
+            .map<GridColDef<GroupedRow>>((o) => ({
               field: `owner${o.id}`,
               flex: 1,
+              minWidth: 150,
               headerName: o.shorthand,
-              renderCell: (params: GridRenderCellParams<TSpecimenOverview>) => {
-                const { row } = params
-                return (
-                  <OwnersBarCodeCell
-                    row={row}
-                    ownerId={o.id}
-                    templateState={
-                      canSeeTemplateStates
-                        ? templateStates?.[row.volumeId]
-                        : undefined
-                    }
-                    templateStateLoading={templateStatesLoading}
-                    setModalData={setModalData}
-                  />
-                )
-              },
+              renderCell: ({ row }) => (
+                <OwnerVolumesCell
+                  volumes={row.volumesByOwner.get(o.id)}
+                  canSeeTemplateStates={canSeeTemplateStates}
+                  templateStates={templateStates}
+                  loadingVolumeIds={loadingVolumeIds}
+                  setModalData={setModalData}
+                />
+              ),
             }))
         : []),
     ]
@@ -293,25 +145,29 @@ const Table: FC<Props> = ({ metaTitle }) => {
     mutations,
     languageCode,
     editions,
-    specimens?.owners,
+    ownerIds,
     formatDate,
-    canSeeTemplateStates,
     templateStates,
-    templateStatesLoading,
+    loadingVolumeIds,
+    canSeeTemplateStates,
   ])
+
+  const loadNextPage = () => {
+    void fetchNextPage({ cancelRefetch: false }).then((result) => {
+      if (result.isFetchNextPageError) {
+        toast.error(t('common.error_occurred_somewhere'))
+      }
+    })
+  }
 
   return (
     <>
       <StripedDataGrid
         localeText={MuiTableLocale}
-        initialState={{
-          pagination: {
-            paginationModel: {
-              pageSize: pagination.pageSize,
-              page: pagination.pageIndex,
-            },
-          },
-          density: 'compact',
+        initialState={{ density: 'compact' }}
+        sx={{
+          height: 'min(75vh, 960px)',
+          [`& .${gridClasses.cell}`]: { alignContent: 'center' },
         }}
         getRowClassName={(params) => {
           if (params.row.isAttachment) return 'attachment'
@@ -319,18 +175,25 @@ const Table: FC<Props> = ({ metaTitle }) => {
         }}
         disableColumnFilter
         disableColumnSorting
-        rows={specimens?.specimens || []}
-        rowCount={specimens?.count || 0}
-        paginationMode="server"
-        loading={specimensFetching}
-        onPaginationModelChange={(model) =>
-          setPagination({ pageSize: model.pageSize, pageIndex: model.page })
+        rows={rows}
+        getRowHeight={() => 'auto'}
+        loading={specimensFetching || isFetchingNextPage}
+        slotProps={{ loadingOverlay: { variant: 'linear-progress' } }}
+        onRowsScrollEnd={
+          hasNextPage &&
+          !specimensFetching &&
+          !isFetchingNextPage &&
+          !isFetchNextPageError
+            ? loadNextPage
+            : undefined
         }
         columns={columns}
-        pagination
-        pageSizeOptions={[100, 1000, 5000, 10000]}
+        hideFooter
         disableRowSelectionOnClick
       />
+      {isFetchNextPageError && !isFetchingNextPage && (
+        <Button onClick={loadNextPage}>{t('common.retry_fetch')}</Button>
+      )}
       <ModalContainer
         autoWidth
         minWidth="30rem"

@@ -419,6 +419,7 @@
   },
   "table": {
     "mutations": "Mutations",
+    "mutation_mark_short": "Mut. edition",
     "publication_date": "Date",
     "name": "Title",
     "edition": "Edition",

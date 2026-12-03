@@ -420,6 +420,7 @@
   },
   "table": {
     "mutations": "Mutácie",
+    "mutation_mark_short": "Mut. vydanie",
     "publication_date": "Dátum",
     "name": "Názov",
     "edition": "Vydanie",

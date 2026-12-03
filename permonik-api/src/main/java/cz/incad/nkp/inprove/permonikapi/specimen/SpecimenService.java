@@ -238,6 +238,9 @@ public class SpecimenService implements SpecimenDefinition {
         solrQuery.setStart(offset);
         solrQuery.setSort(PUBLICATION_DATE_FIELD, SolrQuery.ORDER.asc);
         solrQuery.addSort(editionSortField(lang), SolrQuery.ORDER.asc);
+        if (view == SpecimenTableViewEnum.TABLE) {
+            solrQuery.addSort(ID_FIELD, SolrQuery.ORDER.asc);
+        }
 
         QueryResponse response = solrClient.query(SPECIMEN_CORE_NAME, solrQuery);
         List<Specimen> specimenList = response.getBeans(Specimen.class);
@@ -265,6 +268,15 @@ public class SpecimenService implements SpecimenDefinition {
 
         Object publicationDayMin = publicationDayStats.getMin();
         Object publicationDayMax = publicationDayStats.getMax();
+
+        if (view == SpecimenTableViewEnum.TABLE) {
+            return new SpecimensOverviewDTO(
+                    specimenDTOList,
+                    publicationDayMax,
+                    publicationDayMin,
+                    Math.toIntExact(response.getResults().getNumFound()),
+                    ownerList);
+        }
 
         groupQuery.setRows(rows);
         groupQuery.setStart(offset);

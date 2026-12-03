@@ -60,6 +60,28 @@ class SpecimenIntegrationTest extends AbstractSolrIntegrationTest {
     }
 
     @Test
+    void postList_keepsBatchBoundariesStableForTheSameDateAndEdition() throws Exception {
+        String titleId = SolrFixtureFactory.LISTING_META_TITLE_ID;
+        String firstId = "00000000-0000-4000-8000-000000000001";
+        String secondId = "00000000-0000-4000-8000-000000000002";
+        Date date = new Date(0);
+        solrClient.add(SpecimenDefinition.SPECIMEN_CORE_NAME, SolrFixtureFactory.specimenForListing(secondId, titleId, date, "Morning", "A", true));
+        solrClient.add(SpecimenDefinition.SPECIMEN_CORE_NAME, SolrFixtureFactory.specimenForListing(firstId, titleId, date, "Morning", "A", true));
+        solrClient.commit(SpecimenDefinition.SPECIMEN_CORE_NAME);
+
+        for (int offset = 0; offset < 2; offset++) {
+            mockMvc.perform(post("/api/specimen/" + titleId + "/list")
+                    .queryParam("offset", String.valueOf(offset))
+                    .queryParam("rows", "1")
+                    .queryParam("facets", facetsJson(SpecimenFacetsFactory.empty()))
+                    .queryParam("view", "TABLE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.specimens[0].id", is(offset == 0 ? firstId : secondId)))
+                .andExpect(jsonPath("$.count", is(4)));
+        }
+    }
+
+    @Test
     // Verifies facets endpoint returns aggregated facet buckets from current result set.
     void postListFacets_returnsFacetCounts() throws Exception {
         String facets = facetsJson(SpecimenFacetsFactory.empty());
