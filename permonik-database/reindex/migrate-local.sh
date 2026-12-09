@@ -19,13 +19,12 @@ usage() {
     cat <<'EOF'
 Usage: ./migrate-local.sh [options]
 
-Copies current configsets into a disposable Solr 10.1 target, starts the old and new
-local helper instances, waits for all cores, and runs reindex.py. Production data must
-be copied manually into old-solr-data/ first.
+Runs reindex.py against local Solr helpers. Production data must be copied manually
+into old-solr-data/ first.
 
 Options:
-  --dry-run             Transform and validate without writing the target (default).
-  --apply               Delete and rebuild documents in the disposable target.
+  --dry-run             Read and validate the source only (default).
+  --apply               Recreate the disposable target and copy the documents.
   --old-url URL         Old helper Solr URL (default: http://localhost:8983/solr).
   --new-url URL         New helper Solr URL (default: http://localhost:8990/solr).
   --batch-size NUMBER   Cursor page size (default: 2000).
@@ -33,7 +32,7 @@ Options:
   -h, --help            Show this help.
 
 Set OLD_SOLR_IMAGE when the copied production data came from a different old Solr
-version. The default is solr:9.10.0.
+version. The default is solr:10.1.0.
 EOF
 }
 
@@ -82,7 +81,7 @@ while (($# > 0)); do
             mode="dry-run"
             ;;
         --apply)
-            mode="delete-target"
+            mode="apply"
             ;;
         --old-url)
             (($# >= 2)) || die "--old-url requires a value"
@@ -120,29 +119,35 @@ done
 [[ -x "$SCRIPT_DIR/.venv/bin/python" ]] || \
     die "create the virtualenv first: python3 -m venv $SCRIPT_DIR/.venv"
 
-if [[ "$mode" == "delete-target" ]]; then
+cd "$SCRIPT_DIR"
+if [[ "$mode" == "apply" ]]; then
+    [[ "${old_url%/}" != "${new_url%/}" ]] || die "source and target must be separate Solr instances"
     printf 'Resetting disposable target data in %s\n' "$SCRIPT_DIR/new-solr-data"
     reset_target
+    prepare_target_configsets
+    docker compose -f "$COMPOSE_FILE" up -d permonik-database-old permonik-database-new
+else
+    docker compose -f "$COMPOSE_FILE" up -d permonik-database-old
 fi
-
-prepare_target_configsets
-
-cd "$SCRIPT_DIR"
-docker compose -f "$COMPOSE_FILE" up -d permonik-database-old permonik-database-new
 
 for core in "${CORES[@]}"; do
     wait_for_core "$old_url" "$core"
-    wait_for_core "$new_url" "$core"
+    if [[ "$mode" == "apply" ]]; then
+        wait_for_core "$new_url" "$core"
+    fi
 done
 
 printf 'Source: %s\nTarget: %s\nCores: %s\nMode: %s\n' \
     "$old_url" "$new_url" "$cores" "$mode"
 
-"$SCRIPT_DIR/.venv/bin/python" "$SCRIPT_DIR/reindex.py" \
+set -- \
     --old-url "$old_url" \
     --new-url "$new_url" \
     --batch-size "$batch_size" \
-    --cores "$cores" \
-    "--$mode"
+    --cores "$cores"
+if [[ "$mode" == "dry-run" ]]; then
+    set -- "$@" --dry-run
+fi
+"$SCRIPT_DIR/.venv/bin/python" "$SCRIPT_DIR/reindex.py" "$@"
 
-printf '\nMigration finished. Keep both helper data directories until verification and rollback are complete.\n'
+printf '\nKeep the helper data directories until verification and rollback are complete.\n'
