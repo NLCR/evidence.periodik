@@ -75,3 +75,10 @@ export const getTemplateStateIcon = (state: TemplateState) => {
       return createElement(CheckCircleRoundedIcon, { fontSize: 'small' })
   }
 }
+
+export const templateStateColors = {
+  [TemplateState.CREATED]: 'text.secondary',
+  [TemplateState.WAITING_FOR_RESCAN]: 'warning.dark',
+  [TemplateState.FINALIZED]: 'success.dark',
+  [TemplateState.LATE_FIXES]: 'info.dark',
+}

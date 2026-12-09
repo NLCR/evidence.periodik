@@ -20,6 +20,7 @@ export const EditableUserSchema = z.object({
   role: z.enum(['user', 'admin', 'digitalization']),
   active: z.boolean(),
   owners: z.string().array().nullable(),
+  federated: z.boolean(),
 })
 
 export const MeSchema = z.object({

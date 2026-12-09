@@ -1,6 +1,6 @@
 services:
   permonik-api:
-    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-api:${PERMONIK_TAG}
+    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-api:latest
     restart: unless-stopped
     depends_on:
       - permonik-database
@@ -28,7 +28,7 @@ services:
       SERVER_PORT: "8080"
 
   permonik-export-api:
-    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-export-api:${PERMONIK_TAG}
+    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-export-api:latest
     restart: unless-stopped
     depends_on:
       permonik-api:
@@ -83,7 +83,7 @@ services:
       start_period: 10s
 
   permonik-web-admin:
-    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-web-admin:${PERMONIK_TAG}
+    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-web-admin:latest
     restart: unless-stopped
     networks:
       - permonik
@@ -97,7 +97,7 @@ services:
           memory: '24M'
 
   permonik-web-public:
-    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-web-public:${PERMONIK_TAG}
+    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-web-public:latest
     restart: unless-stopped
     networks:
       - permonik
@@ -111,7 +111,7 @@ services:
           memory: '24M'
 
   permonik-identity-gateway:
-    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-identity-gateway:${PERMONIK_TAG}
+    image: eu.gcr.io/inqool-1301/permonik/prod/permonik-identity-gateway:latest
     restart: unless-stopped
     depends_on:
       - permonik-api

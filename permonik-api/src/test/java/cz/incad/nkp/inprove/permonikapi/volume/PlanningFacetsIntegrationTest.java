@@ -33,8 +33,11 @@ class PlanningFacetsIntegrationTest extends AbstractSolrIntegrationTest {
                         volume("title", "a", "MARK", "***"),
                         volume("title", "a", "MARK", "x"),
                         volume("title", "a", "MARK", "1"),
-                        volume("title", "a", "NUMBER", "1"),
-                        volume("title", "a", "UNMARKED", null),
+                         volume("title", "a", "NUMBER", "1"),
+                         volume("title", "a", "UNMARKED", null),
+                         volume("title", "a", "UNMARKED", ""),
+                         volume("title", "a", "MARK", null),
+                         volume("title", "a", "MARK", ""),
                         volume("title", "b", "MARK", "***"),
                         volume("other", "a", "MARK", "***"),
                         deleted));
@@ -50,13 +53,26 @@ class PlanningFacetsIntegrationTest extends AbstractSolrIntegrationTest {
                         new EditionCount("MARK", "x", 1),
                         new EditionCount("MARK", "1", 1),
                         new EditionCount("NUMBER", "1", 1),
-                        new EditionCount("UNMARKED", null, 1));
+                        new EditionCount("UNMARKED", null, 2),
+                        new EditionCount("NONE", null, 2));
         assertThat(references.searchPlanningVolumes(filters, 100, "").volumes()).hasSize(1);
 
         var unmarked = new PlanningFilters("title", 1951, 1951, null, null, "UNMARKED");
         assertThat(references.queryPlanningFacets(unmarked).mutations())
-                .containsExactly(mutationCount("a", 1));
-        assertThat(references.searchPlanningVolumes(unmarked, 100, "").volumes()).hasSize(1);
+                .containsExactly(mutationCount("a", 2));
+        assertThat(references.searchPlanningVolumes(unmarked, 100, "").volumes())
+                .hasSize(2)
+                .allSatisfy(volume -> assertThat(volume.getMutationMarkType()).isEqualTo("UNMARKED"));
+
+        var noEdition = new PlanningFilters("title", 1951, 1951, null, null, "NONE");
+        assertThat(references.queryPlanningFacets(noEdition).mutations())
+                .containsExactly(mutationCount("a", 2));
+        assertThat(references.searchPlanningVolumes(noEdition, 100, "").volumes())
+                .hasSize(2)
+                .allSatisfy(volume -> {
+                    assertThat(volume.getMutationMarkType()).isEqualTo("MARK");
+                    assertThat(volume.rawMutationMark()).isNullOrEmpty();
+                });
 
         var empty =
                 references.queryPlanningFacets(

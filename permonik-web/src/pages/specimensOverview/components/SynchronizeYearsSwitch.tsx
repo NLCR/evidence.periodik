@@ -19,9 +19,6 @@ const SynchronizeYearsSwitch = () => {
     (state) => state.setSliderRange
   )
   const setParams = useSpecimensOverviewStore((state) => state.setParams)
-  const setPagination = useSpecimensOverviewStore(
-    (state) => state.setPagination
-  )
   const synchronizeYearsBetweenViews = useSpecimensOverviewStore(
     (state) => state.synchronizeYearsBetweenViews
   )
@@ -42,7 +39,6 @@ const SynchronizeYearsSwitch = () => {
         const publicationDate = dayjs(specimens.specimens[0].publicationDate)
         const publicationDateMax = dayjs(specimens.publicationDayMax)
 
-        setPagination({ ...state.pagination, pageIndex: 0 })
         setParams({
           ...state.params,
           dateStart: publicationDate.isBefore(publicationDateMax)

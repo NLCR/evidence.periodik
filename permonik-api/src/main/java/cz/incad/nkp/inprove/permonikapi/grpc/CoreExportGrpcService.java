@@ -230,14 +230,15 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
         var edition = request.getMutationalEdition();
         String mark = edition.getMark().isBlank() ? null : edition.getMark();
         String type = edition.hasType() ? nonBlank(edition.getType(), "mutation mark type") : null;
-        if (type != null && !List.of("MARK", "NUMBER", "UNMARKED").contains(type)) {
+        boolean noMark = "UNMARKED".equals(type) || ReferenceDataService.NO_MUTATIONAL_EDITION.equals(type);
+        if (type != null && !noMark && !List.of("MARK", "NUMBER").contains(type)) {
             throw Status.INVALID_ARGUMENT
                     .withDescription("Unknown mutation mark type")
                     .asRuntimeException();
         }
-        if (request.hasMutationalEdition() && mark == null && !"UNMARKED".equals(type)) {
+        if (request.hasMutationalEdition() && noMark != (mark == null)) {
             throw Status.INVALID_ARGUMENT
-                    .withDescription("A blank mutation mark requires UNMARKED type")
+                    .withDescription("Mutation mark does not match the edition filter type")
                     .asRuntimeException();
         }
         return new ReferenceDataService.PlanningFilters(

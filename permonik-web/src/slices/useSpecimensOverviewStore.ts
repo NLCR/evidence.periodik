@@ -30,7 +30,6 @@ export const initialParams: TParams = {
 
 interface TVariablesState {
   params: typeof initialParams
-  pagination: { pageIndex: number; pageSize: number }
   barCodeInput: string
   specimenStates: TSpecimenState[] // číslo chybí / číslo existuje
   view: 'CALENDAR' | 'TABLE'
@@ -45,7 +44,6 @@ interface TState extends TVariablesState {
   setParams: (values: typeof initialParams) => void
   setBarCodeInput: (value: string) => void
   setSpecimenStates: (value: TSpecimenState[]) => void
-  setPagination: (value: { pageIndex: number; pageSize: number }) => void
   resetAll: (calendarDates?: [Dayjs, Dayjs]) => void
   setView: (value: 'CALENDAR' | 'TABLE') => void
   setSynchronizeYearsBetweenViews: (value: boolean) => void
@@ -58,7 +56,6 @@ interface TState extends TVariablesState {
 export const useSpecimensOverviewStore = create<TState>()(
   devtools((set) => ({
     params: initialParams,
-    pagination: { pageIndex: 0, pageSize: 100 },
     barCodeInput: '',
     specimenStates: [SpecimenStateEnum.numExists],
     view: APP_WITH_EDITING_ENABLED ? 'TABLE' : 'CALENDAR',
@@ -67,24 +64,11 @@ export const useSpecimensOverviewStore = create<TState>()(
     calendarMinDate: null,
     lastViewedMetaTitleId: '',
     sliderRange: null,
-    setParams: (values) =>
-      set((state) => ({
-        params: values,
-        pagination: { ...state.pagination, pageIndex: 0 },
-      })),
-    setBarCodeInput: (value) =>
-      set((state) => ({
-        barCodeInput: value,
-        pagination: { ...state.pagination, pageIndex: 0 },
-      })),
-    setSpecimenStates: (value) =>
-      set((state) => ({
-        specimenStates: value,
-        pagination: { ...state.pagination, pageIndex: 0 },
-      })),
-    setPagination: (value) => set(() => ({ pagination: value })),
+    setParams: (values) => set({ params: values }),
+    setBarCodeInput: (value) => set({ barCodeInput: value }),
+    setSpecimenStates: (value) => set({ specimenStates: value }),
     resetAll: (calendarDates) =>
-      set((state) => ({
+      set({
         barCodeInput: '',
         sliderRange: calendarDates ?? null,
         params: {
@@ -92,8 +76,7 @@ export const useSpecimensOverviewStore = create<TState>()(
           dateStart: calendarDates?.[0] ?? null,
           dateEnd: calendarDates?.[1] ?? null,
         },
-        pagination: { ...state.pagination, pageIndex: 0 },
-      })),
+      }),
     setView: (value) => set(() => ({ view: value })),
     setSynchronizeYearsBetweenViews: (value) =>
       set(() => ({ synchronizeYearsBetweenViews: value })),

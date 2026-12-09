@@ -13,6 +13,7 @@ data class UserDto(
     val role: UserRole,
     val active: Boolean,
     val owners: List<String>?,
+    val federated: Boolean = false,
 )
 
 fun UserEntity.toDto() =
@@ -25,4 +26,5 @@ fun UserEntity.toDto() =
         role = role,
         active = active,
         owners = owners.toList(),
+        federated = samlEppn != null,
     )

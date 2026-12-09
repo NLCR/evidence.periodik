@@ -2,7 +2,16 @@ import { z } from 'zod'
 import i18next from '@/i18next'
 import { createYearSchema } from '@/schema/common'
 import { MutationSchema } from '@/schema/mutation'
-import { MutationMarkSchema } from '../../utils/mutationMark'
+import {
+  MutationMarkSchema,
+  MutationMarkTypeSchema,
+} from '@/utils/mutationMark'
+
+const PlanningEditionSchema = MutationMarkSchema.extend({
+  type: MutationMarkTypeSchema.or(z.literal('NONE')).nullish(),
+})
+
+export type PlanningEdition = z.infer<typeof PlanningEditionSchema>
 
 export const PlanDigitalizationResponseSchema = z.array(
   z.object({
@@ -44,7 +53,7 @@ export const createPlanDigitalizationFiltersSchema = (
       yearFrom: yearSchema,
       yearTo: yearSchema,
       mutation: MutationSchema.nullable(),
-      mutationalEdition: MutationMarkSchema.nullable(),
+      mutationalEdition: PlanningEditionSchema.nullable(),
     })
     .refine(({ yearFrom, yearTo }) => yearFrom <= yearTo, {
       path: ['yearTo'],
@@ -65,7 +74,7 @@ export const PlanningFacetsSchema = z.object({
   ),
   mutationalEditions: z.array(
     z.object({
-      item: MutationMarkSchema,
+      item: PlanningEditionSchema,
       count: z.number().int().positive(),
     })
   ),

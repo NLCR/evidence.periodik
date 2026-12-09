@@ -90,11 +90,12 @@ export const useGeneratePrepareScanTemplateMutation = (volumeId?: string) =>
           queryClient.getQueryData<TTemplate>(templateQueryKey(id))
       )
     },
-    onSuccess: (template) =>
+    onSuccess: (template) => {
       queryClient.setQueryData(
         templateQueryKey(requireVolumeId(volumeId)),
         template
-      ),
+      )
+    },
   })
 
 export const useSavePrepareScanTemplateMutation = (volumeId?: string) =>
@@ -130,11 +131,12 @@ export const useTransitionPrepareScanTemplateMutation = (volumeId?: string) =>
         .json<TTemplate>()
       return withVisible(response, template)
     },
-    onSuccess: (template) =>
+    onSuccess: (template) => {
       queryClient.setQueryData(
         templateQueryKey(requireVolumeId(volumeId)),
         template
-      ),
+      )
+    },
   })
 
 export const useSynchronizePrepareScanTemplateMutation = (volumeId?: string) =>
@@ -163,9 +165,10 @@ export const useDeletePrepareScanTemplateMutation = (volumeId?: string) =>
     mutationFn: async () => {
       await api().delete(`export/volume/${requireVolumeId(volumeId)}/template`)
     },
-    onSuccess: () =>
+    onSuccess: () => {
       queryClient.removeQueries({
         queryKey: templateQueryKey(requireVolumeId(volumeId)),
         exact: true,
-      }),
+      })
+    },
   })

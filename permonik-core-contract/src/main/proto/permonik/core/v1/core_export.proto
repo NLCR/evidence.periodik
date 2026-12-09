@@ -32,6 +32,7 @@ message GrpcPlanningMutationCount {
 }
 
 message GrpcPlanningEditionCount {
+  // MARK, NUMBER, UNMARKED or NONE, as in GrpcMutationalEditionFilter.
   string type = 1;
   optional string mark = 2;
   int64 count = 3;
@@ -82,9 +83,10 @@ message QueryPlanningVolumesRequest {
 }
 
 message GrpcMutationalEditionFilter {
-  // Match a nonblank mark exactly. Only UNMARKED permits an absent/blank mark.
+  // Match a nonblank mark exactly. UNMARKED and NONE require an absent/blank mark.
   optional string mark = 1;
-  // MARK, NUMBER or UNMARKED. Absent means match the mark regardless of type.
+  // MARK, NUMBER, UNMARKED (explicitly unmarked edition) or NONE (MARK without a mark).
+  // Absent means match the mark regardless of type.
   optional string type = 2;
 }
 

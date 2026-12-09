@@ -3,8 +3,6 @@ package cz.incad.nkp.inprove.permonikexportapi.planning
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import cz.incad.nkp.inprove.permonikexportapi.template.LocalizedName
-import cz.incad.nkp.inprove.permonikexportapi.template.MutationMark
-import cz.incad.nkp.inprove.permonikexportapi.template.MutationMarkType
 import jakarta.validation.Valid
 import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.NotBlank
@@ -29,18 +27,27 @@ data class MutationFilter(@field:NotBlank val id: String)
 /** Optional search criteria, not a stored mutation mark whose type is required by Solr. */
 data class MutationalEditionFilter(
     val mark: String? = null,
-    val type: MutationMarkType? = null,
+    val type: PlanningEditionType? = null,
     val description: String? = null,
 ) {
     @get:JsonIgnore
-    @get:AssertTrue(message = "A mutational edition filter needs a mark or type UNMARKED")
+    @get:AssertTrue(message = "Mutation mark must match the edition filter type")
     val isSelectionValid: Boolean
-        get() = !mark.isNullOrBlank() || type == MutationMarkType.UNMARKED
+        get() =
+            mark.isNullOrBlank() ==
+                (type == PlanningEditionType.NONE || type == PlanningEditionType.UNMARKED)
+}
+
+enum class PlanningEditionType {
+    MARK,
+    NUMBER,
+    UNMARKED,
+    NONE,
 }
 
 data class PlanningFacets(
     val mutations: List<PlanningFacet<PlanningMutation>>,
-    val mutationalEditions: List<PlanningFacet<MutationMark>>,
+    val mutationalEditions: List<PlanningFacet<MutationalEditionFilter>>,
 )
 
 data class PlanningFacet<T>(val item: T, val count: Long)

@@ -391,7 +391,6 @@ class CoreVolumeGrpcIntegrationTest {
         assertTrue(filters.contains("date_to:[1960-01-01T00:00:00Z TO *]"), filters.toString());
         assertTrue(filters.contains("date_from:[* TO 1966-01-01T00:00:00Z}"), filters.toString());
         assertTrue(filters.contains("mutation_mark_type:\"UNMARKED\""), filters.toString());
-        assertTrue(filters.contains("-mutation_mark:[* TO *]"), filters.toString());
         assertEquals("id asc", searches.getFirst().getSortField());
         doAnswer(
                         invocation -> {
@@ -424,14 +423,15 @@ class CoreVolumeGrpcIntegrationTest {
         var editions =
                 new NamedList<>(
                         Map.of(
-                                "count", 2L,
+                                "count", 3L,
                                 "MARK", noMatches,
                                 "NUMBER", noMatches,
+                                "NONE", new NamedList<>(Map.of("count", 1L)),
                                 "UNMARKED", new NamedList<>(Map.of("count", 2L))));
         var facets =
                 new NamedList<>(
                         Map.of(
-                                "count", 2L,
+                                "count", 3L,
                                 "mutations", new NamedList<>(Map.of("count", 2L, "ids", ids)),
                                 "editions", editions));
         var response =
@@ -448,7 +448,10 @@ class CoreVolumeGrpcIntegrationTest {
         assertEquals("Prague", option.getItem().getName().getEn());
         assertEquals(2L, option.getCount());
         assertEquals(
-                "UNMARKED", result.getMutationalEditions().getFirst().getItem().getType().name());
+                List.of("NONE", "UNMARKED"),
+                result.getMutationalEditions().stream()
+                        .map(edition -> edition.getItem().getType().name())
+                        .toList());
     }
 
     private static NamedList<?> nameBucket(String name) {

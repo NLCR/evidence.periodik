@@ -1,5 +1,11 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from '@tanstack/react-query'
 import dayjs from 'dayjs'
+import { useTranslation } from 'react-i18next'
 import { api, queryClient } from './index'
 import {
   SpecimenStateEnum,
@@ -80,8 +86,8 @@ export const useSpecimenFacetsQuery = (metaTitleId?: string) => {
 }
 
 export const useSpecimenListQuery = (metaTitleId?: string) => {
+  const { i18n } = useTranslation()
   const params = useSpecimensOverviewStore((state) => state.params)
-  const pagination = useSpecimensOverviewStore((state) => state.pagination)
   const barCodeInput = useSpecimensOverviewStore((state) => state.barCodeInput)
   const specimenStates = useSpecimensOverviewStore(
     (state) => state.specimenStates
@@ -98,34 +104,31 @@ export const useSpecimenListQuery = (metaTitleId?: string) => {
   const startOfMonthUTC = `${startOfMonth.year()}-${String(startOfMonth.month() + 1).padStart(2, '0')}-01T00:00:00.000Z`
   const endOfMonthUTC = `${endOfMonth.year()}-${String(endOfMonth.month() + 1).padStart(2, '0')}-${String(endOfMonth.date()).padStart(2, '0')}T23:59:59.999Z`
 
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: [
       'specimen',
       'list',
       view,
       metaTitleId,
-      pagination.pageIndex,
-      pagination.pageSize,
+      i18n.resolvedLanguage,
       params,
       calendarDate,
       barCodeInput,
       specimenStates,
     ],
-    queryFn: () => {
+    initialPageParam: 0,
+    getNextPageParam: (lastPage: TSpecimensOverview, _, offset) => {
+      const next = offset + lastPage.specimens.length
+      return view === 'TABLE' &&
+        lastPage.specimens.length &&
+        next < lastPage.count
+        ? next
+        : undefined
+    },
+    queryFn: ({ pageParam, signal }) => {
       const formData = new FormData()
-      if (view === 'TABLE') {
-        formData.set(
-          'offset',
-          (pagination.pageIndex > 0
-            ? pagination.pageIndex * pagination.pageSize + 1
-            : pagination.pageIndex * pagination.pageSize
-          ).toString()
-        )
-        formData.set('rows', pagination.pageSize.toString())
-      } else {
-        formData.set('offset', '0')
-        formData.set('rows', '1000')
-      }
+      formData.set('offset', String(pageParam))
+      formData.set('rows', view === 'TABLE' ? '100' : '1000')
       formData.set(
         'facets',
         JSON.stringify({
@@ -147,12 +150,27 @@ export const useSpecimenListQuery = (metaTitleId?: string) => {
       return api()
         .post(`specimen/${metaTitleId}/list`, {
           body: formData,
+          signal,
         })
         .json<TSpecimensOverview>()
     },
     placeholderData: keepPreviousData,
     enabled: !!metaTitleId,
+    refetchOnWindowFocus: view !== 'TABLE',
   })
+
+  return {
+    data: query.data?.pages[0],
+    pages: query.isPlaceholderData ? undefined : query.data?.pages,
+    isFetching: query.isFetching && !query.isFetchingNextPage,
+    isPending: query.isPending,
+    isError: query.isError && !query.isFetchNextPageError,
+    isPlaceholderData: query.isPlaceholderData,
+    isFetchingNextPage: query.isFetchingNextPage,
+    isFetchNextPageError: query.isFetchNextPageError,
+    hasNextPage: query.hasNextPage,
+    fetchNextPage: query.fetchNextPage,
+  }
 }
 
 export const useSpecimensStartDateForCalendar = (metaTitleId?: string) => {

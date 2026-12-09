@@ -25,6 +25,7 @@ import { useEffect } from 'react'
 import { type TEditableVolume } from '@/schema/volume'
 import InputDataBarCode from './InputDataBarCode'
 import InputDataSignature from './InputDataSignature'
+import InputDataYear from './InputDataYear'
 import InputDataDateFrom from './InputDataDateFrom'
 import InputDataDateTo from './InputDataDateTo'
 import { api } from '../../../../api'
@@ -189,12 +190,7 @@ const InputDataForm = ({
           <InputDataBarCode />
           <InputDataSignature />
 
-          <TableRow>
-            <TableCell>{t('volume_overview.year')}</TableCell>
-            <TableCell>
-              <InputDataTextField inputMode="decimal" name="year" />
-            </TableCell>
-          </TableRow>
+          <InputDataYear />
           <InputDataDateFrom editions={editions} />
           <TableRow>
             <TableCell>{t('volume_overview.first_number')}</TableCell>

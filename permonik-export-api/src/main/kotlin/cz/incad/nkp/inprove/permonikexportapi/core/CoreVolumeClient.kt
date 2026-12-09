@@ -10,13 +10,13 @@ import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcVolumeContents
 import cz.incad.nkp.inprove.permonikcorecontract.v1.QueryPlanningVolumesRequest
 import cz.incad.nkp.inprove.permonikcorecontract.v1.SearchReplacementVolumesRequest
 import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenMatchingRules
+import cz.incad.nkp.inprove.permonikexportapi.planning.MutationalEditionFilter
+import cz.incad.nkp.inprove.permonikexportapi.planning.PlanningEditionType
 import cz.incad.nkp.inprove.permonikexportapi.planning.PlanningFacet
 import cz.incad.nkp.inprove.permonikexportapi.planning.PlanningFacets
 import cz.incad.nkp.inprove.permonikexportapi.planning.PlanningMutation
 import cz.incad.nkp.inprove.permonikexportapi.planning.TemplatePlanningQuery
 import cz.incad.nkp.inprove.permonikexportapi.template.LocalizedName
-import cz.incad.nkp.inprove.permonikexportapi.template.MutationMark
-import cz.incad.nkp.inprove.permonikexportapi.template.MutationMarkType
 import io.grpc.Context
 import io.grpc.Status
 import java.time.Instant
@@ -191,8 +191,8 @@ class CoreVolumeClient(
             mutationalEditions =
                 response.mutationalEditionsList.map {
                     PlanningFacet(
-                        MutationMark(
-                            type = MutationMarkType.valueOf(it.type),
+                        MutationalEditionFilter(
+                            type = PlanningEditionType.valueOf(it.type),
                             mark = it.mark.takeIf { _ -> it.hasMark() },
                         ),
                         it.count,
