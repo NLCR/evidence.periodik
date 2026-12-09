@@ -1,7 +1,7 @@
 services:
   # Reads the manually copied production data with the old Solr version.
   permonik-database-old:
-    image: ${OLD_SOLR_IMAGE:-solr:9.10.0}
+    image: ${OLD_SOLR_IMAGE:-solr:10.1.0}
     ports:
       - "8983:8983"
     deploy:

@@ -39,8 +39,8 @@ Lucene segments. Updating XML or reloading a core alone does not rewrite old rec
 Reindex complete original source documents into a new target built from these configs;
 do not feed ICU copy-destination values back as input fields. Verify counts, stored data,
 sorting, filters/facets and atomic renames before switching the target.
-The script under `reindex/` additionally applies historical migration and cleanup rules;
-it is not a lossless layout-only rebuild of current data.
+The script under `reindex/` copies documents from the current data model into a fresh
+index without migrating or cleaning up application data.
 
 The `wip/issue-317-columns-and-sorting` query paths have also been checked: locale
 name sorts and `number_sort_key` use retained DocValues; exact number/attachment-number

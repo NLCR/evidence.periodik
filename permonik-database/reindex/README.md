@@ -1,38 +1,25 @@
-# Solr schema and index migration
+# Solr reindex on standalone helpers
 
-This is the production migration procedure for a Solr upgrade or a schema/data-model
-change. It deliberately uses two local helper Solr instances:
+Use this procedure to rebuild production indexes for a Solr upgrade or an index layout
+change. It uses two local helper Solr instances:
 
 1. an old-version instance containing a copy of the production data;
 2. a new-version instance built from the current `permonik-database/cores/` configsets.
 
-The migration script talks only to these helper instances. It does not connect directly
-to the production Solr and it does not need authentication for the helper instances.
-Production data is downloaded from production and the resulting index is uploaded to
-production manually by the operator.
+Run the script only against isolated local helpers. They are unauthenticated: leave
+production `security.json` out of the local copy, not out of the production backup.
+The operator manually downloads the source data and uploads the verified new index.
 
 ## Important data semantics
 
-The current script is a production-oriented migration, not a byte-for-byte backup:
+The source must already use the current PerMonik data model, with the original field
+values retrievable by a Solr query. `reindex.py` copies every document, including
+soft-deleted and orphaned records, without changing application fields. It preserves
+stored values and readable DocValues such as `number_sort_key`. Solr regenerates
+internal fields such as `_version_` and derived `copyField` values on the target.
 
-- it reads only documents without the `deleted` field;
-- it applies the field-name and denormalized-field transformations in `reindex.py`;
-- it drops specimens whose volume is missing;
-- it drops volumes whose metatitle or specimen is missing;
-- it excludes volumes and specimens belonging to the hard-coded `Mladá fronta`
-  metatitles;
-- it recalculates `number_sort_key` and target-schema fields.
-
-Review the skipped-document output before switching production. If deleted documents,
-excluded historical content, or orphaned documents must be retained, do not use this
-script unchanged.
-
-This filtering and transformation logic is intentionally a one-time migration step for
-the current production data. After the first Solr 10.1/data-model migration is verified
-in production, simplify `reindex.py` into a normal reindex: copy the source documents
-from the old helper instance to a new instance built from the current configsets, with
-no hard-coded `Mladá fronta` exclusion, orphan cleanup, or legacy field-name migration.
-Keep only the target-index/schema rebuild logic that is still required.
+This is not a data-model migration or a byte-for-byte backup. The script stops on
+unexpected returned fields, missing required fields, or mismatched document counts.
 
 ## 1. Freeze and back up production
 
@@ -50,8 +37,8 @@ represent different points in time.
 
 ## 2. Prepare local helper instances
 
-Use the old Solr image/version for the downloaded production data. Do not start an old
-Solr data directory with Solr 10.1. The old helper is normally exposed on `8983`.
+Use the original Solr image/version for the downloaded production data. Do not open
+the source with a different version. The source helper is normally exposed on `8983`.
 
 The new helper is defined in `docker-compose.yml` and is exposed on `8990`:
 
@@ -68,8 +55,8 @@ instance; it is not used by the migration wrapper and must not receive productio
 
 The whole local preparation and migration can be run with `migrate-local.sh`. The only
 manual data step is copying the production `/var/solr` contents into
-`reindex/old-solr-data/`. The script starts the old helper with `OLD_SOLR_IMAGE` (default
-`solr:9.10.0`), prepares the new target and waits for all cores.
+`reindex/old-solr-data/`. The script starts the source helper with `OLD_SOLR_IMAGE`
+(default `solr:10.1.0`). The target is only prepared and started for `--apply`.
 
 Prepare the new helper data directory with the current configsets before starting it.
 The target must be empty or a disposable previous migration target:
@@ -106,7 +93,7 @@ helper must likewise run in user-managed mode with the old Solr version.
 After copying the old production data into `old-solr-data/`, use the wrapper:
 
 ```bash
-# Safe first pass: no target documents are written.
+# Safe first pass: reads only the source helper.
 ./migrate-local.sh --dry-run
 
 # Actual rebuild after reviewing the dry-run output.
@@ -114,13 +101,13 @@ After copying the old production data into `old-solr-data/`, use the wrapper:
 ```
 
 Use `OLD_SOLR_IMAGE=solr:<actual-old-version>` when production used a different Solr
-version. The wrapper leaves both helper instances running so their data can be checked
-and the migration can be rerun; stop them manually after verification.
+version. The wrapper leaves the helper instances it starts running so their data can
+be checked; stop them manually after verification.
 
 ## 3. Validate the migration without writing
 
-Run this first. It reads and transforms every selected source document, validates it
-against the current target schemas, and writes nothing:
+Run this first. It reads every selected source document and checks its fields against
+the current configsets without connecting to the target:
 
 ```bash
 ./.venv/bin/python reindex.py \
@@ -129,8 +116,7 @@ against the current target schemas, and writes nothing:
   --dry-run
 ```
 
-Save the complete output. Resolve unexpected validation failures and review every
-skipped-document reason before continuing.
+Save the output and resolve any validation failures before continuing.
 
 ## 4. Reindex into the new helper
 
@@ -143,24 +129,19 @@ changed: deleting documents alone leaves old Lucene segments with the previous s
   2>&1 | tee migration-$(date +%Y%m%d-%H%M%S).log
 ```
 
-The script migrates cores in dependency order:
-
-`metatitle`, `edition`, `mutation`, `owner`, `volume`, `specimen`, `user`.
-
-It commits each core and performs the final orphan cleanup on the target. Do not delete
-the old helper data after this step.
+The script commits each selected core and checks that its target document count matches
+the source. If a copy fails, discard the partial disposable target and rebuild it; the
+source is not modified. Keep the source helper data for verification.
 
 ## 5. Verify the new index
 
 At minimum:
 
-1. compare source and target counts for every core, accounting for the documented
-   filters and skipped documents;
-2. inspect the migration log for all skipped documents;
-3. verify representative volume/specimen records and denormalized owner/metatitle,
+1. compare source and target counts for every core; there should be no difference;
+2. verify representative volume/specimen records and denormalized owner/metatitle,
    edition and mutation fields;
-4. verify search, locale sorting, facets, number sorting and atomic updates;
-5. run the backend regression check:
+3. verify search, locale sorting, facets, number sorting and atomic updates;
+4. run the backend regression check:
 
 ```bash
 cd ../..
@@ -213,8 +194,8 @@ been verified in production.
 Useful options:
 
 ```bash
-# Migrate only selected cores; dependencies are added automatically.
-./.venv/bin/python reindex.py --cores volume,specimen --delete-target
+# Copy only the selected cores into a fresh target.
+./.venv/bin/python reindex.py --cores volume,specimen
 
 # Use a larger or smaller cursor page.
 ./.venv/bin/python reindex.py --batch-size 1000 --dry-run
