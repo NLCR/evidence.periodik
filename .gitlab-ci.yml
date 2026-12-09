@@ -79,6 +79,7 @@ stages:
 test_permonik_api:
   stage: test
   allow_failure: false
+  interruptible: true
   tags:
     - runner-8
   rules: &test_rules
@@ -99,6 +100,7 @@ test_permonik_api:
 test_permonik_identity_gateway:
   stage: test
   allow_failure: false
+  interruptible: true
   tags:
     - runner-8
   rules: *test_rules
@@ -118,6 +120,7 @@ test_permonik_identity_gateway:
 test_permonik_export_api:
   stage: test
   allow_failure: false
+  interruptible: true
   tags:
     - runner-8
   rules: *test_rules
@@ -137,6 +140,7 @@ test_permonik_export_api:
 test_permonik_web:
   stage: test
   allow_failure: false
+  interruptible: true
   tags:
     - docker
   rules: *test_rules
