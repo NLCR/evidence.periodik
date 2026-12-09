@@ -178,9 +178,9 @@ const Users = ({ me }: { me: TMe }) => {
               >
                 <TextField
                   size="small"
-                   label={t('administration.first_name')}
-                   value={user.firstName}
-                   disabled={!canWriteUsers || savingUser || user.federated}
+                  label={t('administration.first_name')}
+                  value={user.firstName}
+                  disabled={!canWriteUsers || savingUser || user.federated}
                   onChange={(event) =>
                     setUser((prevState) => ({
                       ...prevState,
@@ -190,9 +190,9 @@ const Users = ({ me }: { me: TMe }) => {
                 />
                 <TextField
                   size="small"
-                   label={t('administration.last_name')}
-                   value={user.lastName}
-                   disabled={!canWriteUsers || savingUser || user.federated}
+                  label={t('administration.last_name')}
+                  value={user.lastName}
+                  disabled={!canWriteUsers || savingUser || user.federated}
                   onChange={(event) =>
                     setUser((prevState) => ({
                       ...prevState,
@@ -202,9 +202,9 @@ const Users = ({ me }: { me: TMe }) => {
                 />
                 <TextField
                   size="small"
-                   label={t('administration.email')}
-                   value={user.email}
-                   disabled={!canWriteUsers || savingUser || user.federated}
+                  label={t('administration.email')}
+                  value={user.email}
+                  disabled={!canWriteUsers || savingUser || user.federated}
                   onChange={(event) =>
                     setUser((prevState) => ({
                       ...prevState,

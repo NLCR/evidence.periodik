@@ -81,9 +81,8 @@ test_permonik_api:
   allow_failure: false
   tags:
     - runner-8
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "test" || $CI_COMMIT_BRANCH == "prod"'
-      when: manual
+  rules: &test_rules
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "test" || $CI_COMMIT_BRANCH == "prod"'
   script:
     - export JAVA_HOME=/usr/lib/jvm/java-$JAVA_VERSION-openjdk-amd64
     - export PATH="$JAVA_HOME/bin:$PATH"
@@ -102,9 +101,7 @@ test_permonik_identity_gateway:
   allow_failure: false
   tags:
     - runner-8
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "test" || $CI_COMMIT_BRANCH == "prod"'
-      when: manual
+  rules: *test_rules
   script:
     - export JAVA_HOME=/usr/lib/jvm/java-$JAVA_VERSION-openjdk-amd64
     - export PATH="$JAVA_HOME/bin:$PATH"
@@ -123,9 +120,7 @@ test_permonik_export_api:
   allow_failure: false
   tags:
     - runner-8
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "test" || $CI_COMMIT_BRANCH == "prod"'
-      when: manual
+  rules: *test_rules
   script:
     - export JAVA_HOME=/usr/lib/jvm/java-$JAVA_VERSION-openjdk-amd64
     - export PATH="$JAVA_HOME/bin:$PATH"
@@ -138,6 +133,23 @@ test_permonik_export_api:
     paths:
       - permonik-export-api/build/reports/tests/
     expire_in: 7 days
+
+test_permonik_web:
+  stage: test
+  allow_failure: false
+  tags:
+    - docker
+  rules: *test_rules
+  script:
+    - >-
+      docker run --rm --env CI=true
+      --mount "type=bind,source=$CI_PROJECT_DIR/permonik-web,target=/source,readonly"
+      --workdir /app node:24 sh -ec '
+        cp -R /source/. .
+        corepack yarn install --immutable
+        corepack yarn lint
+        corepack yarn tsc
+      '
 
 build_permonik_api_test:
   extends: .buildJib
@@ -171,7 +183,7 @@ build_permonik_identity_gateway_test:
 
 build_permonik_web_admin_test:
   extends: .buildWeb
-  needs: []
+  needs: [test_permonik_web]
   rules:
     - if: '$CI_COMMIT_BRANCH == "test"'
       when: manual
@@ -182,7 +194,7 @@ build_permonik_web_admin_test:
 
 build_permonik_web_public_test:
   extends: .buildWeb
-  needs: []
+  needs: [test_permonik_web]
   rules:
     - if: '$CI_COMMIT_BRANCH == "test"'
       when: manual
@@ -225,7 +237,7 @@ build_permonik_identity_gateway_prod:
 
 build_permonik_web_admin_prod:
   extends: .buildWebProd
-  needs: []
+  needs: [test_permonik_web]
   rules:
     - if: '$CI_COMMIT_BRANCH == "prod"'
       when: manual
@@ -236,7 +248,7 @@ build_permonik_web_admin_prod:
 
 build_permonik_web_public_prod:
   extends: .buildWebProd
-  needs: []
+  needs: [test_permonik_web]
   rules:
     - if: '$CI_COMMIT_BRANCH == "prod"'
       when: manual
