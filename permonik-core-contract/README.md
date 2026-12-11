@@ -39,17 +39,17 @@ Core now includes `org.springframework.boot:spring-boot-starter-grpc-server` and
 export includes `org.springframework.boot:spring-boot-starter-grpc-client`, both
 resolved to 4.1.1 by existing Boot dependency management. Neither starter belongs
 in this contract-only library. `CoreExportGrpcService` implements
-`BatchGetVolumeContents`, `SearchReplacementVolumes`, `QueryPlanningVolumes` and
-`QueryPlanningFacets`; other RPCs are denied by the global
+`BatchGetVolumeContents`, `SearchReplacementVolumes`, `QueryPlanningVolumes`,
+`BatchGetPlanningSpecimens` and `QueryPlanningFacets`; other RPCs are denied by the global
 `CoreExportSecurityConfiguration` native Spring gRPC security chain, including for authenticated callers.
 Reflection and health services are explicitly disabled. Netty listens on 9090,
 separate from HTTP 8080; servlet gRPC is disabled and Compose does not publish 9090.
 
-The handler uses `ReferenceDataService` and `SpecimenService`, with private wire-conversion methods:
-one active-volume ID query and cursor-paged specimen
-queries (1000 records/page, ID ascending). No REST calls, existence filtering,
-calculation algorithms or duplicate Solr layer are involved. Both reads load full
-stored documents, without field projections. Owner labels come from the required
+The handler uses `ReferenceDataService` and `SpecimenService`, with private wire-conversion methods.
+The full content RPC loads complete active volumes and cursor-paged specimens
+(1000 records/page, ID ascending), without existence filtering or field projections.
+Planning uses separate projections, never the full content read. Core does not
+run any fill-index calculation. Owner labels come from the required
 denormalized volume fields, just like mutation names, not an optional active-owner
 join. They reflect stored metadata; no separate guarantee of current reference names
 or referential integrity is made, including when an owner has been deleted.
@@ -186,8 +186,10 @@ owner or specimen data. No RPC accepts arbitrary Solr queries or field masks.
 | RPC | Purpose and result |
 | --- | --- |
 | `BatchGetVolumeContents` | Load 1..20 distinct volume IDs, including a single primary ID. Return complete metadata and all stored non-deleted specimens in request volume order. Missing or deleted IDs fail the entire RPC with `NOT_FOUND`; no silent omission or partial success. |
-| `SearchReplacementVolumes` | Load the primary by ID, exclude it, require equal metatitle and inclusive overlap, then apply enabled owner/mutation/mutational-edition equality filters. Stream individual volume metadata records, never scores. |
-| `QueryPlanningVolumes` | Filter by exact metatitle ID and optional inclusive calendar-year overlap bounds, optionally mutation ID and mutational edition. An absent year bound is not filtered. No owner filter. Stream individual metadata records for export-side grouping and calculation. Stored year is required in returned volumes. |
+| `SearchReplacementVolumes` | Load the primary by ID, exclude it, and require equal metatitle and inclusive overlap. Optionally require the same owner and an existing specimen matching the explicitly selected variant. Stream volume metadata, never scores. |
+| `QueryPlanningVolumes` | Filter by exact metatitle ID and optional inclusive calendar-year overlap bounds. An active variant filter requires an existing specimen matching all selected criteria. No owner filter. Stream just the volume ID, barcode, owner ID and shorthand, and date bounds. |
+| `BatchGetPlanningSpecimens` | For 1..20 active volume IDs, stream only existing or explicitly missing specimens, with IDs, recorded variants, existence flags, page count and defects. Missing or deleted volume IDs fail with `NOT_FOUND`. |
+| `QueryPlanningFacets` | Count distinct matching volumes per specimen variant under the opposite facet selection and the same volume date bounds. |
 
 Batch reads deliberately replace separate primary-volume, owner-lookup and
 single-volume-content APIs. `Volume.owner` includes ID, name, shorthand and sigla;
@@ -198,10 +200,11 @@ No separate ideal-list, fill-index or generic reference-data RPC is justified ye
 
 ### Replacement Search
 
-Metatitle equality and time overlap cannot be disabled. Enabled owner and mutation
-filters compare required IDs exactly. Mutational-edition equality compares optional
-mark text and required type, but not the human description. Unknown stored types must be reported by the
-adapter, not mapped to `UNMARKED`.
+Metatitle equality and time overlap cannot be disabled. The owner filter compares
+the primary and candidate volume owners. The optional mutation ID and edition
+are explicit choices; they must match **the same existing, non-deleted specimen**
+in the candidate. The primary volume's header is not a fallback. The edition
+uses the same rules as planning below.
 
 Date comparisons use UTC calendar days (see below). Both stored boundaries are required:
 
@@ -218,7 +221,18 @@ streamed metadata, excludes already selected internal IDs, batch-loads contents 
 each remaining candidate against the primary plus prior sources in priority order.
 Only then does it sort by `dependentFillIndex` descending and volume ID ascending.
 Specimen-level natural-number/attachment matching and ambiguity detection remain
-in export's `SpecimenMatcher` and `ReplacementProjectionCalculator`.
+in export. Ranking, fill-index preview and template generation use the same
+variant for primary and source specimens. Template creation still retains the
+other primary specimens and includes the recorded identity of calculated replacements.
+
+In the export REST API, `replacementSourcesParameters.mutation` is now an object
+with `id` and `mutationalEdition` an object with `type` and optional `mark`.
+Null means unrestricted. `GET /api/export/volume/{volumeId}/template/replacement-variants`
+lists the primary volume's observed options. `replacement-candidates` returns a
+`source` plus `matchingSpecimens` and `existingSpecimens` for each candidate;
+`fill-index` accepts the same replacement source parameters. The optional
+`sourceSpecimen` on a generated replacement is absent when no actual source
+specimen was recorded, rather than copied from the candidate volume's header.
 
 ### Planning Filter
 
@@ -227,7 +241,7 @@ ascending order. The internal `QueryPlanningVolumes` RPC still allows missing bo
 
 Absent mutation ID means no filter; a present blank ID is invalid. An absent
 `mutational_edition` means no filter. A nonblank mark is matched exactly, with an
-optional `MARK` or `NUMBER` type constraint. An absent or blank mark requires
+optional `MARK` or `NUMBER` type constraint. An absent mark requires
 `UNMARKED` (explicitly unmarked edition, matched by type alone) or `NONE`
 (`MARK` with a missing or empty stored mark, meaning no mutational edition).
 Description never participates. At the REST boundary, use `null` or omit the
@@ -235,15 +249,20 @@ field for no edition filter; an empty object returns HTTP 400. Invalid gRPC
 filter combinations return `INVALID_ARGUMENT`.
 
 `QueryPlanningFacets` uses the same volume overlap filters and requires both year
-bounds. A single Solr request counts each volume once. Mutation counts apply the
+bounds. A single Solr request over existing specimens counts each eligible volume
+once per bucket. Mutation counts apply the
 selected edition, and edition counts apply the selected mutation. Editions are
 distinguished by the same type and mark rules as the planning results.
 Mutation buckets include the localized names already stored on the matching
-volumes. If stored names differ, the most frequent value per language is used.
+specimens. If stored names differ, the most frequent value per language is used.
 Core returns no volume or specimen records and rejects partial counts.
 
-Export drains the query and batch-loads contents. It computes each volume's own
-fill index and sums recorded pages of existing specimens from those contents.
+Export drains the volume metadata query and loads projected specimen facts in batches
+of up to 20 volumes. A batch is released after calculating its results; the full
+template snapshots are never fetched or persisted by planning. Export computes each volume's
+recorded fill index for the selected specimen variant (or the whole volume when
+unrestricted). It does not infer a variant for missing numbers. The observed
+matched/total counts both count existing specimens and are not the coverage index.
 Export groups by owner and every selected UTC calendar year the stored date range
 overlaps, clipping the inclusive month range to each row's year. The page total
 always describes the whole volume. Core neither sums indexes nor returns a
@@ -252,8 +271,9 @@ it is not a specimen number, first/last issue number, signature or computed ordi
 
 ### Streaming and Completeness
 
-Both queries use native server streaming and send one `GrpcVolume` per message in
-ascending unique volume ID order. Requests contain only search criteria; there is
+Both volume queries use native server streaming and send one volume per message in
+ascending unique volume ID order (`GrpcVolume` for replacement search and
+`GrpcPlanningVolume` for planning). Requests contain only search criteria; there is
 no gRPC page size, continuation token or page envelope. Core traverses Solr cursor
 pages of 100 records internally and checks cursor progress and incomplete responses.
 Each outgoing metadata record is checked against the per-message size limit.
@@ -262,7 +282,9 @@ completion; a failure after some records never becomes partial planning or ranki
 The configured deadline covers the whole RPC, including internal cursor traversal.
 The client cancels rejected streams. Solr traversal is not an immutable snapshot.
 
-Within each volume, return all stored specimens in ascending specimen ID order;
+The full content RPC returns all stored specimens within each volume; the planning
+batch returns only existing or explicitly missing specimens. Both traverse specimens
+in ascending specimen ID order;
 export applies presentation ordering from volume metadata and specimen identity.
 Do not reuse the existing `rows=100000` read without checking completeness. Batch
 size bounds the ID query, not the total byte size. The content stream sends individual

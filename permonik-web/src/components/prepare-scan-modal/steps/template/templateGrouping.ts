@@ -23,6 +23,7 @@ export type TGroupedScanSection = {
   volume: TReplacementSource | null
   items: Array<{
     specimen: TTemplateSpecimen
+    sourceSpecimen?: TTemplateSpecimen | null
     pages: number[] | null
   }>
 }
@@ -163,6 +164,9 @@ export const buildGroupedScanSections = (
 
       appendItemToSection(sections, getTemplateItemSectionDescriptor(item), {
         specimen: item.specimen,
+        sourceSpecimen: mainReplacement?.volume.volumeId
+          ? mainReplacement.sourceSpecimen
+          : null,
         pages:
           item.mainScan.type === 'PRIMARY'
             ? null
@@ -176,6 +180,9 @@ export const buildGroupedScanSections = (
         getReplacementSectionDescriptor(replacement),
         {
           specimen: item.specimen,
+          sourceSpecimen: replacement.volume.volumeId
+            ? replacement.sourceSpecimen
+            : null,
           pages: replacement.pages || null,
         }
       )

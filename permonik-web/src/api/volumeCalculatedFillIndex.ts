@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { type TTemplateIssues } from '../components/prepare-scan-modal/schemas/schemas'
+import { type TScanTemplateSettings } from '../components/prepare-scan-modal/schemas/schemas'
 import { api } from './index'
 
-type TCalculateFillIndexRequest = {
-  issues: TTemplateIssues
+type TCalculateFillIndexRequest = Pick<
+  TScanTemplateSettings,
+  'issues' | 'replacementSourcesParameters'
+> & {
   replacementSourcesIds: string[]
 }
 
@@ -16,6 +18,7 @@ export const useCalculatedFillIndexQuery = (
       'volume-calculated-fill-index',
       volumeId,
       { ...payload.issues },
+      payload.replacementSourcesParameters,
       [...payload.replacementSourcesIds],
     ],
     queryFn: () =>

@@ -18,7 +18,8 @@ import org.junit.jupiter.api.Test
 
 class TemplateGeneratorTest {
     /**
-     * Verifies calculated assignments and source notes while retaining edited notes on regeneration.
+     * Verifies calculated assignments and source notes while retaining edited notes on
+     * regeneration.
      */
     @Test
     fun generatesTemplateContentFromCalculationPlan() {
@@ -26,10 +27,21 @@ class TemplateGeneratorTest {
             storedVolume(
                 "primary",
                 "PRIMARY-BARCODE",
-                storedSpecimen(missingPages = listOf(1, 2), note = "Two identical copies bound together"),
+                storedSpecimen(
+                    missingPages = listOf(1, 2),
+                    note = "Two identical copies bound together",
+                ),
             )
         val source =
-            storedVolume("source", "SOURCE-BARCODE", storedSpecimen(id = "source-specimen"))
+            storedVolume(
+                "source",
+                "SOURCE-BARCODE",
+                storedSpecimen(id = "source-specimen")
+                    .copy(
+                        mutationId = "issue-mutation",
+                        mutationMark = StoredMutationMark("★★★", "MARK", null),
+                    ),
+            )
         val calculation =
             ReplacementProjectionCalculator()
                 .combine(
@@ -62,12 +74,7 @@ class TemplateGeneratorTest {
                                 degradation = false,
                             )
                             .toIssues(),
-                    rules =
-                        SpecimenMatchingRules(
-                            matchOwner = false,
-                            matchMutation = false,
-                            matchMutationalEdition = false,
-                        ),
+                    rules = SpecimenMatchingRules(matchOwner = false),
                 )
         val settings =
             ScanTemplateSettings(
@@ -83,8 +90,6 @@ class TemplateGeneratorTest {
                 replacementSourcesParameters =
                     ReplacementSourcesParameters(
                         metatitle = true,
-                        mutation = false,
-                        mutationalEdition = false,
                         owner = false,
                         timeOverlap = true,
                     ),
@@ -104,7 +109,10 @@ class TemplateGeneratorTest {
             TemplateRules.mergeLockedItems(editedItems, content.items).single().note,
         )
         val clearedItems = content.items.map { it.copy(note = null) }
-        assertEquals(null, TemplateRules.mergeLockedItems(clearedItems, content.items).single().note)
+        assertEquals(
+            null,
+            TemplateRules.mergeLockedItems(clearedItems, content.items).single().note,
+        )
         assertEquals(
             calculation.fillIndex.value,
             content.replacementSources.single().dependentFillIndex,
@@ -112,6 +120,27 @@ class TemplateGeneratorTest {
         val replacement = content.items.single().pageReplacements.single()
         assertEquals(listOf(1, 2), replacement.pages)
         assertEquals("SOURCE-BARCODE", replacement.volume.barcode)
+        assertEquals("issue-mutation", replacement.sourceSpecimen?.mutationId)
+        assertEquals("★★★", replacement.sourceSpecimen?.mutationMark?.mark)
+        val item = content.items.single()
+        val forged =
+            item.copy(
+                pageReplacements =
+                    listOf(
+                        replacement.copy(
+                            sourceSpecimen =
+                                replacement.sourceSpecimen?.copy(mutationId = "submitted")
+                        )
+                    )
+            )
+        assertEquals(
+            replacement.sourceSpecimen,
+            TemplateRules.applyItems(listOf(item), listOf(forged))
+                .single()
+                .pageReplacements
+                .single()
+                .sourceSpecimen,
+        )
         assertEquals(ReplacementStatus.ASSIGNED, replacement.status)
         assertTrue(content.items.single().mainScan is PrimaryMainScan)
     }

@@ -4,6 +4,7 @@ import CheckIcon from '@mui/icons-material/Check'
 import WarningIcon from '@mui/icons-material/PriorityHigh'
 import Box from '@mui/material/Box'
 import Checkbox from '@mui/material/Checkbox'
+import Chip from '@mui/material/Chip'
 import Tooltip from '@mui/material/Tooltip'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -13,7 +14,12 @@ import {
   type TTemplate,
   type TTemplateSpecimen,
 } from '@/components/prepare-scan-modal/schemas/schemas'
-import { getDateLabel, getNumberLabel } from '../../utils/specimenLabels'
+import {
+  getDateLabel,
+  getNumberLabel,
+  isOutsideSelectedVariant,
+  useSpecimenVariantLabel,
+} from '../../utils/specimenLabels'
 import {
   applyItemLock,
   areAllScanTasksLocked,
@@ -30,6 +36,8 @@ const SpecimenItemHeader = ({ specimen, itemPath, canManageLocks }: Props) => {
   const { t } = useTranslation()
   const { control, getValues, setValue } = useFormContext<TTemplate>()
   const item = useWatch({ control, name: itemPath })
+  const parameters = useWatch({ control, name: 'replacementSourcesParameters' })
+  const variantLabel = useSpecimenVariantLabel()(specimen)
 
   const setMainScanLock = (locked: boolean) => {
     const currentItem = getValues(itemPath)
@@ -78,6 +86,20 @@ const SpecimenItemHeader = ({ specimen, itemPath, canManageLocks }: Props) => {
                 : '-'}
               )
             </Typography>
+            {variantLabel && (
+              <Typography variant="body2" color="text.secondary">
+                {variantLabel}
+              </Typography>
+            )}
+            {isOutsideSelectedVariant(specimen, parameters) && (
+              <Chip
+                size="small"
+                variant="outlined"
+                label={t(
+                  'prepare_scan_modal.content_template.outside_selected_variant'
+                )}
+              />
+            )}
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center">
             <Tooltip

@@ -14,6 +14,23 @@ export const MutationMarkTypeEnum = MutationMarkTypeSchema.enum
 
 export type TMutationMark = z.infer<typeof MutationMarkSchema>
 
+export const EditionFilterSchema = MutationMarkSchema.extend({
+  type: MutationMarkTypeSchema.or(z.literal('NONE')).nullish(),
+})
+
+export type EditionFilter = z.infer<typeof EditionFilterSchema>
+
+export const editionKey = ({ type, mark }: EditionFilter) =>
+  JSON.stringify([type, mark ?? null])
+
+export function getEditionFilterLabel(item: EditionFilter): string {
+  if (item.type === 'NONE')
+    return i18next.t('plan_digitalization_modal.no_edition')
+  if (item.type === 'UNMARKED')
+    return i18next.t('plan_digitalization_modal.unmarked_edition')
+  return getMutationMarkLabel({ ...item, type: item.type })
+}
+
 export const createEmptyMutationMark = (): TMutationMark => ({
   mark: '',
   type: MutationMarkTypeEnum.MARK,

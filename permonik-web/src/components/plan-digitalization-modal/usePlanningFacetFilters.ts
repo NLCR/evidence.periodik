@@ -2,7 +2,8 @@ import { useDebounce } from '@uidotdev/usehooks'
 import { useEffect, useMemo } from 'react'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 import { usePlanningFacetsQuery } from './api'
-import { type PlanDigitalizationFilters, type PlanningEdition } from './schemas'
+import { editionKey } from '@/utils/mutationMark'
+import { type PlanDigitalizationFilters } from './schemas'
 
 type Options = {
   form: UseFormReturn<PlanDigitalizationFilters>
@@ -11,9 +12,6 @@ type Options = {
   disabled: boolean
   onSubmit: (values: PlanDigitalizationFilters, automatic?: boolean) => void
 }
-
-export const editionKey = ({ type, mark }: PlanningEdition) =>
-  JSON.stringify([type, mark ?? null])
 
 export const usePlanningFacetFilters = ({
   form: {

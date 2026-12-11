@@ -11,6 +11,7 @@
     "mutations": "mutations"
   },
   "common": {
+    "matching_specimens": "Zodpovedajúce čísla z celkového počtu existujúcich čísel",
     "unmarked": "Bez označenia",
     "all": "Všetko",
     "error_occurred_when_loading_data": "Nastala chyba pri načítaní údajov",
@@ -85,6 +86,8 @@
       "damaged_pages": "Poškodené strany"
     },
     "content_volumes": {
+      "select_mutation": "Vyberte mutáciu",
+      "select_mutational_edition": "Vyberte mutačné vydanie",
       "primary_fill_index": "Index vyplnenosti primárneho zväzku:",
       "result_fill_index": "Index vyplnenosti výsledného zväzku:",
       "keep_title": "V náhradných zväzkoch je nutné zachovať:",
@@ -94,6 +97,8 @@
       "add_replacement_source_button": "Pridať zdroj náhrad"
     },
     "content_template": {
+      "outside_selected_variant": "Mimo vybraného variantu",
+      "replacement_specimen_variant": "Náhradné číslo: {{variant}}",
       "no_items": "Pre zvolený filter nie sú dostupné žiadne položky.",
       "no_template": "Pre tento zväzok nie je dostupná žiadna predloha.",
       "preview_dialog_title": "Náhľad predlohy",

@@ -84,22 +84,21 @@ class StoredTemplateHttpMapperTest {
                     replacementSourcesParameters =
                         ReplacementSourcesParameters(
                             metatitle = true,
-                            mutation = false,
-                            mutationalEdition = false,
                             owner = false,
-                            timeOverlap = true
+                            timeOverlap = true,
                         ),
                     primaryVolumeFillIndex = 0,
                     combinedFillIndex = 0,
                     items = emptyList(),
-                    issues = TemplateIssues(
-                        missingPages = false,
-                        damagedPages = false,
-                        illegiblyBound = false,
-                        missingSpecimen = false,
-                        censored = true,
-                        degradation = false
-                    ),
+                    issues =
+                        TemplateIssues(
+                            missingPages = false,
+                            damagedPages = false,
+                            illegiblyBound = false,
+                            missingSpecimen = false,
+                            censored = true,
+                            degradation = false,
+                        ),
                     replacementSources =
                         listOf(ReplacementSource(volumeId = "replacement", priority = 1)),
                 ),

@@ -44,7 +44,40 @@ object TemplateRules {
             throw InvalidTemplateException("items must contain every specimen exactly once")
         }
         return current.map { item ->
-            byId.getValue(item.specimen.id).copy(specimen = item.specimen).withoutVisibility()
+            val edited = byId.getValue(item.specimen.id)
+            val previousMain = (item.mainScan as? ReplacementMainScan)?.replacement
+            val sourceSpecimens = buildMap {
+                previousMain?.let { replacement ->
+                    replacement.sourceSpecimen?.let { put(replacement.volume.volumeId, it) }
+                }
+                item.pageReplacements.forEach { replacement ->
+                    replacement.sourceSpecimen?.let { put(replacement.volume.volumeId, it) }
+                }
+                remove(null)
+            }
+            edited
+                .copy(
+                    specimen = item.specimen,
+                    mainScan =
+                        when (val scan = edited.mainScan) {
+                            is PrimaryMainScan -> scan
+                            is ReplacementMainScan ->
+                                scan.copy(
+                                    replacement =
+                                        scan.replacement.copy(
+                                            sourceSpecimen =
+                                                sourceSpecimens[scan.replacement.volume.volumeId]
+                                        )
+                                )
+                        },
+                    pageReplacements =
+                        edited.pageReplacements.map { replacement ->
+                            replacement.copy(
+                                sourceSpecimen = sourceSpecimens[replacement.volume.volumeId]
+                            )
+                        },
+                )
+                .withoutVisibility()
         }
     }
 
@@ -92,6 +125,12 @@ object TemplateRules {
     fun validateParameters(parameters: ReplacementSourcesParameters) {
         if (!parameters.metatitle || !parameters.timeOverlap) {
             throw InvalidTemplateException("metatitle and timeOverlap must be true")
+        }
+        if (
+            parameters.mutation?.id?.isBlank() == true ||
+                parameters.mutationalEdition?.isSelectionValid == false
+        ) {
+            throw InvalidTemplateException("Invalid replacement specimen variant")
         }
     }
 

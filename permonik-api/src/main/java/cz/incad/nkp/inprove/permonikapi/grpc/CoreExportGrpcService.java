@@ -11,11 +11,14 @@ import cz.incad.nkp.inprove.permonikcorecontract.v1.BatchGetVolumeContentsRespon
 import cz.incad.nkp.inprove.permonikcorecontract.v1.CoreExportServiceGrpc;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcLocalizedName;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcMutationMark;
+import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcMutationalEditionFilter;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcOwner;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPeriodicity;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPeriodicityItem;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPlanningEditionCount;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPlanningMutationCount;
+import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPlanningSpecimen;
+import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPlanningVolume;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcSpecimen;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcVolume;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcVolumeSpecimen;
@@ -57,6 +60,12 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
                         .withDescription("Expected nonblank primary ID")
                         .asRuntimeException();
             }
+            var mutationId =
+                    request.hasMutationId()
+                            ? nonBlank(request.getMutationId(), "mutation ID")
+                            : null;
+            var edition = request.getMutationalEdition();
+            if (request.hasMutationalEdition()) validateEditionFilter(edition);
             var primary = references.getVolumesByIds(List.of(request.getPrimaryVolumeId()));
             if (primary.isEmpty()) {
                 throw Status.NOT_FOUND
@@ -74,8 +83,9 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
                         references.searchReplacementVolumes(
                                 primary.getFirst(),
                                 request.getMatchOwner(),
-                                request.getMatchMutation(),
-                                request.getMatchMutationalEdition(),
+                                mutationId,
+                                edition.hasMark() ? edition.getMark() : null,
+                                edition.hasType() ? edition.getType() : null,
                                 100,
                                 token);
                 for (var volume : page.volumes()) {
@@ -116,7 +126,7 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
      */
     @Override
     public void queryPlanningVolumes(
-            QueryPlanningVolumesRequest request, StreamObserver<GrpcVolume> observer) {
+            QueryPlanningVolumesRequest request, StreamObserver<GrpcPlanningVolume> observer) {
         try {
             var filters = planningFilters(request);
             String token = "";
@@ -127,7 +137,7 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
                 }
                 var page = references.searchPlanningVolumes(filters, 100, token);
                 for (var volume : page.volumes()) {
-                    var message = toVolumeMessage(volume);
+                    var message = toPlanningVolume(volume);
                     checkBudget(message.getSerializedSize());
                     observer.onNext(message);
                 }
@@ -157,6 +167,88 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
                             .withDescription("Cannot query planning volumes")
                             .asRuntimeException());
         }
+    }
+
+    /** Streams planning-only specimen facts without loading full source snapshots. */
+    @Override
+    public void batchGetPlanningSpecimens(
+            BatchGetVolumeContentsRequest request, StreamObserver<GrpcPlanningSpecimen> observer) {
+        try {
+            var ids = request.getVolumeIdsList();
+            validateVolumeIds(ids);
+            var requested = new HashSet<>(ids);
+            if (!new HashSet<>(references.getActiveVolumeIds(ids)).containsAll(ids)) {
+                throw Status.NOT_FOUND
+                        .withDescription("Requested volume not found")
+                        .asRuntimeException();
+            }
+            specimens.forEachPlanningSpecimen(
+                    ids,
+                    specimen -> {
+                        if (Context.current().isCancelled())
+                            throw Status.CANCELLED.asRuntimeException();
+                        var message = toPlanningSpecimen(specimen);
+                        if (!requested.contains(message.getVolumeId())) {
+                            throw Status.DATA_LOSS
+                                    .withDescription("Unexpected planning specimen volume")
+                                    .asRuntimeException();
+                        }
+                        checkBudget(message.getSerializedSize());
+                        observer.onNext(message);
+                    });
+            observer.onCompleted();
+        } catch (StatusRuntimeException exception) {
+            observer.onError(exception);
+        } catch (SolrServerException | IOException exception) {
+            observer.onError(
+                    Status.UNAVAILABLE
+                            .withDescription("Core data store unavailable or incomplete")
+                            .asRuntimeException());
+        } catch (Exception exception) {
+            observer.onError(
+                    Status.INTERNAL
+                            .withDescription("Cannot read planning specimens")
+                            .asRuntimeException());
+        }
+    }
+
+    private static GrpcPlanningVolume toPlanningVolume(Volume source) {
+        Date from = required(source.getDateFrom(), "volume.date_from");
+        Date to = required(source.getDateTo(), "volume.date_to");
+        if (from.after(to)) {
+            throw Status.DATA_LOSS
+                    .withDescription("Inverted volume date interval")
+                    .asRuntimeException();
+        }
+        return GrpcPlanningVolume.newBuilder()
+                .setId(required(source.getId(), "volume.id"))
+                .setBarcode(required(source.getBarCode(), "volume.barcode"))
+                .setOwnerId(required(source.getOwnerId(), "volume.owner_id"))
+                .setOwnerShorthand(required(source.getOwnerShorthand(), "volume.owner_shorthand"))
+                .setDateFrom(timestamp(from))
+                .setDateTo(timestamp(to))
+                .build();
+    }
+
+    private static GrpcPlanningSpecimen toPlanningSpecimen(Specimen source) {
+        return GrpcPlanningSpecimen.newBuilder()
+                .setId(required(source.getId(), "specimen.id"))
+                .setVolumeId(required(source.getVolumeId(), "specimen.volume_id"))
+                .setMutationId(required(source.getMutationId(), "specimen.mutation_id"))
+                .setMutationMark(
+                        mark(
+                                source.rawMutationMark(),
+                                required(
+                                        source.getMutationMarkType(),
+                                        "specimen.mutation_mark_type"),
+                                null))
+                .setNumExists(required(source.getNumExists(), "specimen.num_exists"))
+                .setNumMissing(required(source.getNumMissing(), "specimen.num_missing"))
+                .setPagesCount(required(source.getPagesCount(), "specimen.pages_count"))
+                .addAllMissingPages(source.getMissingPages())
+                .addAllDamagedPages(source.getDamagedPages())
+                .addAllDamageTypes(source.getDamageTypes())
+                .build();
     }
 
     @Override
@@ -228,21 +320,31 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
         String mutationId =
                 request.hasMutationId() ? nonBlank(request.getMutationId(), "mutation ID") : null;
         var edition = request.getMutationalEdition();
+        if (request.hasMutationalEdition()) validateEditionFilter(edition);
+        return new ReferenceDataService.PlanningFilters(
+                request.getMetaTitleId(),
+                yearFrom,
+                yearTo,
+                mutationId,
+                edition.hasMark() ? edition.getMark() : null,
+                edition.hasType() ? edition.getType() : null);
+    }
+
+    private static void validateEditionFilter(GrpcMutationalEditionFilter edition) {
         String mark = edition.getMark().isBlank() ? null : edition.getMark();
         String type = edition.hasType() ? nonBlank(edition.getType(), "mutation mark type") : null;
-        boolean noMark = "UNMARKED".equals(type) || ReferenceDataService.NO_MUTATIONAL_EDITION.equals(type);
+        boolean noMark =
+                "UNMARKED".equals(type) || ReferenceDataService.NO_MUTATIONAL_EDITION.equals(type);
         if (type != null && !noMark && !List.of("MARK", "NUMBER").contains(type)) {
             throw Status.INVALID_ARGUMENT
                     .withDescription("Unknown mutation mark type")
                     .asRuntimeException();
         }
-        if (request.hasMutationalEdition() && noMark != (mark == null)) {
+        if (noMark != (mark == null) || (edition.hasMark() && mark == null)) {
             throw Status.INVALID_ARGUMENT
                     .withDescription("Mutation mark does not match the edition filter type")
                     .asRuntimeException();
         }
-        return new ReferenceDataService.PlanningFilters(
-                request.getMetaTitleId(), yearFrom, yearTo, mutationId, mark, type);
     }
 
     /** Streams stored records using native gRPC completion and error signaling. */
@@ -272,14 +374,7 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
     private void streamVolumeContents(
             List<String> ids, Consumer<BatchGetVolumeContentsResponse> send)
             throws SolrServerException, IOException {
-        if (ids.isEmpty()
-                || ids.size() > 20
-                || ids.stream().anyMatch(String::isBlank)
-                || new HashSet<>(ids).size() != ids.size()) {
-            throw Status.INVALID_ARGUMENT
-                    .withDescription("Expected 1..20 distinct nonblank volume IDs")
-                    .asRuntimeException();
-        }
+        validateVolumeIds(ids);
         Map<String, Volume> found =
                 references.getVolumesByIds(ids).stream()
                         .collect(
@@ -318,6 +413,17 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
                     checkBudget(frame.getSerializedSize());
                     send.accept(frame);
                 });
+    }
+
+    private static void validateVolumeIds(List<String> ids) {
+        if (ids.isEmpty()
+                || ids.size() > 20
+                || ids.stream().anyMatch(String::isBlank)
+                || new HashSet<>(ids).size() != ids.size()) {
+            throw Status.INVALID_ARGUMENT
+                    .withDescription("Expected 1..20 distinct nonblank volume IDs")
+                    .asRuntimeException();
+        }
     }
 
     /** Maps stored metadata without REST normalization or date rounding. */

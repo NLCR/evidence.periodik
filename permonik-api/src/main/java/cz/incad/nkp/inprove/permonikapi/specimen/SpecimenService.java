@@ -19,6 +19,7 @@ import cz.incad.nkp.inprove.permonikapi.volume.model.Volume;
 import cz.incad.nkp.inprove.permonikdomain.SpecimenDamageType;
 import java.io.IOException;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.apache.solr.client.solrj.SolrClient;
@@ -51,10 +52,34 @@ public class SpecimenService implements SpecimenDefinition {
      * Visits every active stored specimen in ID order, without existence filtering or a total row
      * cap.
      */
-    public void forEachSpecimenByVolumeIds(
-            List<String> volumeIds, java.util.function.Consumer<Specimen> consumer)
+    public void forEachSpecimenByVolumeIds(List<String> volumeIds, Consumer<Specimen> consumer)
+            throws SolrServerException, IOException {
+        forEachSpecimenByVolumeIds(new SolrQuery("*:*"), volumeIds, consumer);
+    }
+
+    /** Visits only the planning projection of recorded existing or missing specimens. */
+    public void forEachPlanningSpecimen(List<String> volumeIds, Consumer<Specimen> consumer)
             throws SolrServerException, IOException {
         SolrQuery query = new SolrQuery("*:*");
+        query.setFields(
+                ID_FIELD,
+                VOLUME_ID_FIELD,
+                MUTATION_ID_FIELD,
+                MUTATION_MARK_FIELD,
+                MUTATION_MARK_TYPE_FIELD,
+                NUM_EXISTS_FIELD,
+                NUM_MISSING_FIELD,
+                PAGES_COUNT_FIELD,
+                MISSING_PAGES_FIELD,
+                DAMAGED_PAGES_FIELD,
+                DAMAGE_TYPES_FIELD);
+        query.addFilterQuery(NUM_EXISTS_FIELD + ":true OR " + NUM_MISSING_FIELD + ":true");
+        forEachSpecimenByVolumeIds(query, volumeIds, consumer);
+    }
+
+    private void forEachSpecimenByVolumeIds(
+            SolrQuery query, List<String> volumeIds, Consumer<Specimen> consumer)
+            throws SolrServerException, IOException {
         query.addFilterQuery(
                 VOLUME_ID_FIELD
                         + ":("

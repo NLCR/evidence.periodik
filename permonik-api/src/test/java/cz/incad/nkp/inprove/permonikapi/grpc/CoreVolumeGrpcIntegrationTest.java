@@ -22,7 +22,9 @@ import cz.incad.nkp.inprove.permonikapi.volume.mapper.PeriodicityMapper;
 import cz.incad.nkp.inprove.permonikapi.volume.model.Volume;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.*;
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPeriodicityItem;
+import cz.incad.nkp.inprove.permonikexportapi.calculation.MutationMarkKind;
 import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenMatchingRules;
+import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenVariant;
 import cz.incad.nkp.inprove.permonikexportapi.core.*;
 import cz.incad.nkp.inprove.permonikexportapi.planning.TemplatePlanningQuery;
 import io.grpc.*;
@@ -141,11 +143,11 @@ class CoreVolumeGrpcIntegrationTest {
                                             specimen(
                                                     "s%04d".formatted(index),
                                                     index == 1000 ? second : first);
-                                     specimen.setNumExists(index > 1);
-                                     specimen.setNote(
-                                             index == 0
-                                                     ? "Two identical copies bound together"
-                                                     : index == 1 ? "" : null);
+                                    specimen.setNumExists(index > 1);
+                                    specimen.setNote(
+                                            index == 0
+                                                    ? "Two identical copies bound together"
+                                                    : index == 1 ? "" : null);
                                     specimen.setNumMissing(index == 2);
                                     specimen.setPagesCount(index == 1 ? 0 : 10);
                                     specimen.setMissingPages(List.of(0, 2, 2));
@@ -273,7 +275,9 @@ class CoreVolumeGrpcIntegrationTest {
                 .when(solr)
                 .query(eq("volume"), any(SolrQuery.class));
 
-        var rules = new SpecimenMatchingRules(true, true, true);
+        var rules =
+                new SpecimenMatchingRules(
+                        true, new SpecimenVariant("prague", "★★★", MutationMarkKind.MARK));
         assertEquals(List.of(SECOND, "volume:3"), client.searchReplacementVolumeIds(FIRST, rules));
         var query = searches.getFirst();
         var filters = Arrays.asList(query.getFilterQueries());
@@ -292,26 +296,19 @@ class CoreVolumeGrpcIntegrationTest {
                 filters.contains(
                         "owner_id:\"" + ClientUtils.escapeQueryChars(first.getOwnerId()) + "\""),
                 filters.toString());
-        assertTrue(
-                filters.contains(
-                        "mutation_id:\""
-                                + ClientUtils.escapeQueryChars(first.getMutationId())
-                                + "\""),
-                filters.toString());
-        assertTrue(
-                filters.contains(
-                        "mutation_mark_type:\""
-                                + ClientUtils.escapeQueryChars(first.getMutationMarkType())
-                                + "\""),
-                filters.toString());
-        assertTrue(filters.contains("-mutation_mark:[* TO *]"), filters.toString());
+        assertTrue(filters.stream().anyMatch(filter -> filter.contains("fromIndex=specimen")));
+        assertTrue(query.get("matchingSpecimens").contains("mutation_id:\"prague\""));
+        assertTrue(query.get("matchingSpecimens").contains("mutation_mark:\"★★★\""));
         assertEquals("id asc", query.getSortField());
         var request =
                 SearchReplacementVolumesRequest.newBuilder()
                         .setPrimaryVolumeId(FIRST)
                         .setMatchOwner(true)
-                        .setMatchMutation(true)
-                        .setMatchMutationalEdition(true)
+                        .setMutationId("prague")
+                        .setMutationalEdition(
+                                GrpcMutationalEditionFilter.newBuilder()
+                                        .setType("MARK")
+                                        .setMark("★★★"))
                         .build();
         var streamed = new ArrayList<GrpcVolume>();
         authenticated.searchReplacementVolumes(request).forEachRemaining(streamed::add);
@@ -371,10 +368,11 @@ class CoreVolumeGrpcIntegrationTest {
                         .setMutationalEdition(
                                 GrpcMutationalEditionFilter.newBuilder().setType("UNMARKED"))
                         .build();
-        var streamed = new ArrayList<GrpcVolume>();
+        var streamed = new ArrayList<GrpcPlanningVolume>();
         authenticated.queryPlanningVolumes(request).forEachRemaining(streamed::add);
 
-        assertEquals(List.of(FIRST, SECOND), streamed.stream().map(GrpcVolume::getId).toList());
+        assertEquals(
+                List.of(FIRST, SECOND), streamed.stream().map(GrpcPlanningVolume::getId).toList());
         assertEquals(
                 second.getDateFrom().toInstant().getEpochSecond(),
                 streamed.get(1).getDateFrom().getSeconds());
@@ -390,8 +388,14 @@ class CoreVolumeGrpcIntegrationTest {
         assertTrue(filters.contains("metatitle_id:\"title\""), filters.toString());
         assertTrue(filters.contains("date_to:[1960-01-01T00:00:00Z TO *]"), filters.toString());
         assertTrue(filters.contains("date_from:[* TO 1966-01-01T00:00:00Z}"), filters.toString());
-        assertTrue(filters.contains("mutation_mark_type:\"UNMARKED\""), filters.toString());
+        assertTrue(
+                searches.getFirst()
+                        .get("matchingSpecimens")
+                        .contains("mutation_mark_type:\"UNMARKED\""));
         assertEquals("id asc", searches.getFirst().getSortField());
+        assertEquals(
+                Set.of("id", "barcode", "owner_id", "owner_shorthand", "date_from", "date_to"),
+                Set.of(searches.getFirst().getFields().split(",")));
         doAnswer(
                         invocation -> {
                             SolrQuery current = invocation.getArgument(1);
@@ -409,35 +413,119 @@ class CoreVolumeGrpcIntegrationTest {
                                 new TemplatePlanningQuery("title", 1960, 1965, null, null)));
     }
 
+    /** Reads recorded zeroes and raw defects without touching unrelated stored fields. */
+    @Test
+    void planningSpecimensUseASlimSolrProjection() throws Exception {
+        var projected = new Specimen();
+        projected.setId("projected");
+        projected.setVolumeId(FIRST);
+        projected.setMutationId("prague");
+        projected.setMutationMarkType("MARK");
+        projected.setMutationMark("★★★");
+        projected.setNumExists(false);
+        projected.setNumMissing(true);
+        projected.setPagesCount(0);
+        projected.setMissingPages(List.of(0, 2, 2));
+        projected.setDamageTypes(List.of("legacy-code"));
+        doAnswer(
+                        invocation -> {
+                            SolrQuery query = invocation.getArgument(1);
+                            assertEquals("id", query.getFields());
+                            return response(Volume.class, List.of(first), 1, null);
+                        })
+                .when(solr)
+                .query(eq("volume"), any(SolrQuery.class));
+        doAnswer(
+                        invocation -> {
+                            SolrQuery query = invocation.getArgument(1);
+                            assertEquals(
+                                    Set.of(
+                                            "id",
+                                            "volume_id",
+                                            "mutation_id",
+                                            "mutation_mark",
+                                            "mutation_mark_type",
+                                            "num_exists",
+                                            "num_missing",
+                                            "pages_count",
+                                            "missing_pages",
+                                            "damaged_pages",
+                                            "damage_types"),
+                                    Set.of(query.getFields().split(",")));
+                            assertTrue(
+                                    Arrays.asList(query.getFilterQueries())
+                                            .contains("num_exists:true OR num_missing:true"));
+                            return "*".equals(query.get("cursorMark"))
+                                    ? response(Specimen.class, List.of(projected), 1, "end")
+                                    : response(Specimen.class, List.of(), 1, "end");
+                        })
+                .when(solr)
+                .query(eq("specimen"), any(SolrQuery.class));
+
+        var request = BatchGetVolumeContentsRequest.newBuilder().addVolumeIds(FIRST).build();
+        var received = new ArrayList<GrpcPlanningSpecimen>();
+        authenticated.batchGetPlanningSpecimens(request).forEachRemaining(received::add);
+        assertEquals(1, received.size());
+        var record = received.getFirst();
+        assertEquals(FIRST, record.getVolumeId());
+        assertFalse(record.getNumExists());
+        assertTrue(record.getNumMissing());
+        assertTrue(record.hasPagesCount());
+        assertEquals(0, record.getPagesCount());
+        assertEquals("★★★", record.getMutationMark().getMark());
+        assertEquals(List.of(0, 2, 2), record.getMissingPagesList());
+        assertEquals(List.of("legacy-code"), record.getDamageTypesList());
+        var anonymous = CoreExportServiceGrpc.newBlockingStub(channels.createChannel("core"));
+        assertStatus(
+                Status.Code.UNAUTHENTICATED, () -> anonymous.batchGetPlanningSpecimens(request));
+    }
+
     @Test
     void planningFacetsCarryNamesAndCountsThroughGrpc() throws Exception {
         var mutation =
                 new NamedList<>(
                         Map.of(
-                                "val", "prague", "count", 2L,
-                                "cs", nameBucket("Praha"),
-                                "sk", nameBucket("Praha"),
-                                "en", nameBucket("Prague")));
+                                "val",
+                                "prague",
+                                "count",
+                                5L,
+                                "volumes",
+                                2L,
+                                "cs",
+                                nameBucket("Praha"),
+                                "sk",
+                                nameBucket("Praha"),
+                                "en",
+                                nameBucket("Prague")));
         var ids = new NamedList<>(Map.of("buckets", List.of(mutation)));
         var noMatches = new NamedList<>(Map.of("count", 0L));
         var editions =
                 new NamedList<>(
                         Map.of(
-                                "count", 3L,
-                                "MARK", noMatches,
-                                "NUMBER", noMatches,
-                                "NONE", new NamedList<>(Map.of("count", 1L)),
-                                "UNMARKED", new NamedList<>(Map.of("count", 2L))));
+                                "count",
+                                3L,
+                                "MARK",
+                                noMatches,
+                                "NUMBER",
+                                noMatches,
+                                "NONE",
+                                new NamedList<>(Map.of("count", 1L, "volumes", 1L)),
+                                "UNMARKED",
+                                new NamedList<>(Map.of("count", 4L, "volumes", 2L))));
         var facets =
                 new NamedList<>(
                         Map.of(
-                                "count", 3L,
-                                "mutations", new NamedList<>(Map.of("count", 2L, "ids", ids)),
-                                "editions", editions));
+                                "count",
+                                3L,
+                                "mutations",
+                                new NamedList<>(Map.of("count", 2L, "ids", ids)),
+                                "editions",
+                                editions));
         var response =
                 new QueryResponse(
-                        new NamedList<>(Map.of("responseHeader", new NamedList<>(), "facets", facets)));
-        when(solr.query(eq("volume"), any(SolrQuery.class))).thenReturn(response);
+                        new NamedList<>(
+                                Map.of("responseHeader", new NamedList<>(), "facets", facets)));
+        when(solr.query(eq("specimen"), any(SolrQuery.class))).thenReturn(response);
 
         var result =
                 client.queryPlanningFacets(

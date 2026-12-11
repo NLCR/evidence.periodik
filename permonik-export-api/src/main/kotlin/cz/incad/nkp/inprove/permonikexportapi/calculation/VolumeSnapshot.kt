@@ -16,7 +16,7 @@ data class VolumeSnapshot(
 )
 
 data class SpecimenSnapshot(
-    val id: String,
+    override val id: String,
     val publicationDate: LocalDate,
     val isAttachment: Boolean,
     val number: String?,
@@ -26,13 +26,24 @@ data class SpecimenSnapshot(
     val mutationMark: MutationMarkSnapshot,
     val name: String?,
     val subName: String?,
-    val numExists: Boolean,
-    val numMissing: Boolean,
-    val pagesCount: Int,
-    val missingPages: List<Int>,
-    val damagedPages: List<Int>,
-    val damageTypes: Set<String>,
-)
+    override val numExists: Boolean,
+    override val numMissing: Boolean,
+    override val pagesCount: Int,
+    override val missingPages: List<Int>,
+    override val damagedPages: List<Int>,
+    override val damageTypes: Set<String>,
+) : FillIndexSpecimen
+
+/** Recorded facts shared by the narrow planning projection and the full replacement snapshot. */
+interface FillIndexSpecimen {
+    val id: String
+    val numExists: Boolean
+    val numMissing: Boolean
+    val pagesCount: Int
+    val missingPages: List<Int>
+    val damagedPages: List<Int>
+    val damageTypes: Set<String>
+}
 
 data class MutationMarkSnapshot(
     val mark: String?,
@@ -83,9 +94,32 @@ enum class CalculationWarningCode {
 
 data class SpecimenMatchingRules(
     val matchOwner: Boolean,
-    val matchMutation: Boolean,
-    val matchMutationalEdition: Boolean,
+    val variant: SpecimenVariant = SpecimenVariant(),
 )
+
+/** Selects an exact specimen variant; MARK without text selects the edition without a mark. */
+data class SpecimenVariant(
+    val mutationId: String? = null,
+    val mark: String? = null,
+    val markType: MutationMarkKind? = null,
+) {
+    val isRestricted: Boolean
+        get() = mutationId != null || mark != null || markType != null
+
+    /** Matches recorded metadata without falling back to the volume header. */
+    fun matches(mutationId: String, mutationMark: MutationMarkSnapshot): Boolean =
+        (this.mutationId == null || this.mutationId == mutationId) &&
+            (markType == null || markType == mutationMark.type) &&
+            when {
+                mark != null -> mark == mutationMark.mark
+                markType == MutationMarkKind.MARK -> mutationMark.mark.isNullOrEmpty()
+                else -> true
+            }
+
+    /** Selects one specimen as a whole, not separate mutation and mark observations. */
+    fun includes(specimen: SpecimenSnapshot): Boolean =
+        matches(specimen.mutationId, specimen.mutationMark)
+}
 
 data class CombinedVolume(
     val snapshot: VolumeSnapshot,
@@ -143,7 +177,7 @@ internal data class NormalizedPages(
 )
 
 /** Shares whole-specimen replacement eligibility between coverage and replacement planning. */
-internal fun SpecimenSnapshot.requiresWholeReplacement(issues: IssueSelection): Boolean =
+internal fun FillIndexSpecimen.requiresWholeReplacement(issues: IssueSelection): Boolean =
     (issues.missingSpecimen && numMissing) ||
         (issues.missingPages &&
             MISSING_PAGES.code in damageTypes &&
@@ -159,7 +193,7 @@ internal fun SpecimenSnapshot.requiresWholeReplacement(issues: IssueSelection): 
  * Reports unrecognized damage codes without modifying the specimen or assigning an invented
  * penalty.
  */
-internal fun SpecimenSnapshot.unknownDamageWarnings(): List<CalculationWarning> =
+internal fun FillIndexSpecimen.unknownDamageWarnings(): List<CalculationWarning> =
     damageTypes
         .filter { SpecimenDamageType.fromCode(it) == null }
         .map { code ->

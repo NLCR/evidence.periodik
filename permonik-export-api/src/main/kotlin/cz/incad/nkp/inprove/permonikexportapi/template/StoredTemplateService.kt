@@ -1,8 +1,10 @@
 package cz.incad.nkp.inprove.permonikexportapi.template
 
-import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenMatchingRules
+import cz.incad.nkp.inprove.permonikexportapi.core.StoredMutationMark
 import cz.incad.nkp.inprove.permonikexportapi.core.StoredVolumeSnapshot
 import cz.incad.nkp.inprove.permonikexportapi.core.VolumeCalculationService
+import cz.incad.nkp.inprove.permonikexportapi.planning.MutationalEditionFilter
+import cz.incad.nkp.inprove.permonikexportapi.planning.PlanningEditionType
 import cz.incad.nkp.inprove.permonikexportapi.template.persistence.StoredTemplateRepository
 import cz.incad.nkp.inprove.permonikexportapi.template.persistence.toHttpTemplate
 import org.springframework.context.annotation.Primary
@@ -41,11 +43,24 @@ class StoredTemplateService(
         workflow.delete(volumeId)
     }
 
+    /** Lists only variants recorded on existing primary specimens. */
+    override fun replacementVariants(volumeId: String): ReplacementVariantOptions {
+        val existing = calculations.existingSpecimens(volumeId)
+        return ReplacementVariantOptions(
+            mutationIds = existing.map { it.mutationId }.distinct().sorted(),
+            mutationalEditions =
+                existing
+                    .mapNotNull { it.mutationMark.toEditionFilter() }
+                    .distinct()
+                    .sortedWith(compareBy({ it.type }, { it.mark })),
+        )
+    }
+
     /** Finds real core candidates and maps their server-owned metadata to replacement sources. */
     override fun replacementCandidates(
         volumeId: String,
         query: ReplacementCandidateQuery,
-    ): List<ReplacementSource> {
+    ): List<ReplacementCandidate> {
         TemplateRules.validateParameters(query.replacementSourcesParameters)
         val selectedIds =
             query.replacementSources
@@ -61,34 +76,46 @@ class StoredTemplateService(
         val nextPriority =
             (query.replacementSources.mapNotNull { it.priority }.maxOrNull() ?: 0) + 1
         return candidates.mapIndexed { index, candidate ->
-            candidate.volume.toReplacementSource(
-                nextPriority + index,
-                candidate.evaluation.dependentFillIndex,
+            ReplacementCandidate(
+                source =
+                    candidate.volume.toReplacementSource(
+                        nextPriority + index,
+                        candidate.evaluation.dependentFillIndex,
+                    ),
+                matchingSpecimens = candidate.matchingSpecimens,
+                existingSpecimens = candidate.existingSpecimens,
             )
         }
     }
 
     /** Calculates the recorded combined fill index for selected sources in their supplied order. */
-    override fun fillIndex(volumeId: String, query: FillIndexQuery): Int =
-        calculations
+    override fun fillIndex(volumeId: String, query: FillIndexQuery): Int {
+        TemplateRules.validateParameters(query.replacementSourcesParameters)
+        return calculations
             .calculate(
                 primaryVolumeId = volumeId,
                 replacementVolumeIds = query.replacementSourcesIds,
                 issues = query.issues.toIssueSelection(),
-                rules =
-                    SpecimenMatchingRules(
-                        matchOwner = false,
-                        matchMutation = false,
-                        matchMutationalEdition = false,
-                    ),
+                rules = query.replacementSourcesParameters.toMatchingRules(),
             )
             .fillIndex
             .value
+    }
 
     /** Loads the active aggregate or reports that the primary volume has no template. */
     private fun active(volumeId: String) =
         templates.findActiveByVolumeId(volumeId) ?: throw TemplateNotFoundException(volumeId)
 }
+
+/** Projects the recorded designation to an exact selectable edition, without labels. */
+private fun StoredMutationMark.toEditionFilter(): MutationalEditionFilter? =
+    when {
+        type == "UNMARKED" -> MutationalEditionFilter(type = PlanningEditionType.UNMARKED)
+        type == "MARK" && mark.isNullOrEmpty() ->
+            MutationalEditionFilter(type = PlanningEditionType.NONE)
+        !mark.isNullOrBlank() -> MutationalEditionFilter(mark, PlanningEditionType.valueOf(type))
+        else -> null
+    }
 
 /** Converts stored core metadata to the server-owned replacement source fields. */
 private fun StoredVolumeSnapshot.toReplacementSource(priority: Int, dependentFillIndex: Int) =

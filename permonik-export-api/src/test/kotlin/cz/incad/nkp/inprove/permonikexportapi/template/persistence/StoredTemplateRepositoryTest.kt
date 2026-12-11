@@ -550,8 +550,6 @@ constructor(
                 replacementSourcesParameters =
                     ReplacementSourcesParameters(
                         metatitle = true,
-                        mutation = false,
-                        mutationalEdition = false,
                         owner = false,
                         timeOverlap = true,
                     ),

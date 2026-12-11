@@ -18,6 +18,7 @@ import { type PlanDigitalizationResponse } from './schemas'
 
 type Props = {
   data: PlanDigitalizationResponse
+  selectedVariantLabel: string
 }
 
 type FillIndexSum = {
@@ -26,7 +27,7 @@ type FillIndexSum = {
   volumeIds: Set<string>
 }
 
-const LibrariesTable: FC<Props> = ({ data }) => {
+const LibrariesTable: FC<Props> = ({ data, selectedVariantLabel }) => {
   const { t } = useTranslation()
   const legendId = useId()
   const [selectedVolumes, setSelectedVolumes] = useState(
@@ -173,6 +174,7 @@ const LibrariesTable: FC<Props> = ({ data }) => {
                             <VolumeCard
                               key={volume.id}
                               volume={volume}
+                              selectedVariantLabel={selectedVariantLabel}
                               selected={selectedVolumes.has(volume.id)}
                               onSelectionChange={(checked) =>
                                 changeSelection(

@@ -87,21 +87,20 @@ class StoredIntegrationTemplateServiceTest {
                     replacementSourcesParameters =
                         ReplacementSourcesParameters(
                             metatitle = true,
-                            mutation = false,
-                            mutationalEdition = false,
                             owner = false,
-                            timeOverlap = true
+                            timeOverlap = true,
                         ),
                     primaryVolumeFillIndex = 100000,
                     combinedFillIndex = 100000,
-                    issues = TemplateIssues(
-                        missingPages = false,
-                        damagedPages = false,
-                        illegiblyBound = false,
-                        missingSpecimen = false,
-                        censored = false,
-                        degradation = false
-                    ),
+                    issues =
+                        TemplateIssues(
+                            missingPages = false,
+                            damagedPages = false,
+                            illegiblyBound = false,
+                            missingSpecimen = false,
+                            censored = false,
+                            degradation = false,
+                        ),
                     replacementSources = emptyList(),
                     items =
                         listOf(

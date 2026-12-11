@@ -15,8 +15,10 @@ service CoreExportService {
   rpc BatchGetVolumeContents(BatchGetVolumeContentsRequest) returns (stream BatchGetVolumeContentsResponse);
   // Finds same-title, overlapping volumes; export calculates and ranks their indexes.
   rpc SearchReplacementVolumes(SearchReplacementVolumesRequest) returns (stream GrpcVolume);
-  // Lists volumes across owners by stored year, mutation and mutational edition.
-  rpc QueryPlanningVolumes(QueryPlanningVolumesRequest) returns (stream GrpcVolume);
+  // Lists volumes across owners by date overlap and matching existing specimens.
+  rpc QueryPlanningVolumes(QueryPlanningVolumesRequest) returns (stream GrpcPlanningVolume);
+  // Streams only the recorded inputs to planning counts, page totals and fill indexes.
+  rpc BatchGetPlanningSpecimens(BatchGetVolumeContentsRequest) returns (stream GrpcPlanningSpecimen);
   rpc QueryPlanningFacets(QueryPlanningVolumesRequest) returns (QueryPlanningFacetsResponse);
 }
 
@@ -65,11 +67,12 @@ message GrpcVolumeContents {
 }
 
 message SearchReplacementVolumesRequest {
+  reserved 3, 4;
   string primary_volume_id = 1;
-  // False disables the corresponding equality filter. Title and overlap are mandatory.
+  // Title and overlap are mandatory. Optional specimen filters must match the same specimen.
   bool match_owner = 2;
-  bool match_mutation = 3;
-  bool match_mutational_edition = 4;
+  optional string mutation_id = 5;
+  GrpcMutationalEditionFilter mutational_edition = 6;
 }
 
 message QueryPlanningVolumesRequest {
@@ -80,6 +83,28 @@ message QueryPlanningVolumesRequest {
   // Absent means no filter; a present value must be nonblank.
   optional string mutation_id = 4;
   GrpcMutationalEditionFilter mutational_edition = 5;
+}
+
+message GrpcPlanningVolume {
+  string id = 1;
+  optional string barcode = 2;
+  optional string owner_id = 3;
+  optional string owner_shorthand = 4;
+  google.protobuf.Timestamp date_from = 5;
+  google.protobuf.Timestamp date_to = 6;
+}
+
+message GrpcPlanningSpecimen {
+  string id = 1;
+  string volume_id = 2;
+  optional string mutation_id = 3;
+  GrpcMutationMark mutation_mark = 4;
+  optional bool num_exists = 5;
+  optional bool num_missing = 6;
+  optional int32 pages_count = 7;
+  repeated int32 missing_pages = 8;
+  repeated int32 damaged_pages = 9;
+  repeated string damage_types = 10;
 }
 
 message GrpcMutationalEditionFilter {

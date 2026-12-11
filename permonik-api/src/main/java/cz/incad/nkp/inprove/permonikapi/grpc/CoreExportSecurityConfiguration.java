@@ -56,6 +56,8 @@ public class CoreExportSecurityConfiguration {
                                                 .getFullMethodName(),
                                         CoreExportServiceGrpc.getQueryPlanningVolumesMethod()
                                                 .getFullMethodName(),
+                                        CoreExportServiceGrpc.getBatchGetPlanningSpecimensMethod()
+                                                .getFullMethodName(),
                                         CoreExportServiceGrpc.getQueryPlanningFacetsMethod()
                                                 .getFullMethodName())
                                 .authenticated()

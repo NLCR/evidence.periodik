@@ -11,6 +11,7 @@
     "mutations": "mutations"
   },
   "common": {
+    "matching_specimens": "Odpovídající čísla z celkového počtu existujících čísel",
     "unmarked": "Bez označení",
     "all": "Vše",
     "error_occurred_when_loading_data": "Nastala chyba při načítání dat",
@@ -85,6 +86,8 @@
       "damaged_pages": "Poškozené strany"
     },
     "content_volumes": {
+      "select_mutation": "Vyberte mutaci",
+      "select_mutational_edition": "Vyberte mutační vydání",
       "primary_fill_index": "Index vyplněnosti primárního svazku:",
       "result_fill_index": "Index vyplněnosti výsledného svazku:",
       "keep_title": "V náhradních svazcích je nutné zachovat:",
@@ -94,6 +97,8 @@
       "add_replacement_source_button": "Přidat zdroj náhrad"
     },
     "content_template": {
+      "outside_selected_variant": "Mimo vybranou variantu",
+      "replacement_specimen_variant": "Náhradní číslo: {{variant}}",
       "no_items": "Pro zvolený filtr nejsou dostupné žádné položky.",
       "no_template": "Pro tento svazek není dostupná žádná předloha.",
       "preview_dialog_title": "Náhled předlohy",

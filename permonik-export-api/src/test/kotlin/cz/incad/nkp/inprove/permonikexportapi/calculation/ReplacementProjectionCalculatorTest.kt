@@ -9,6 +9,49 @@ import org.junit.jupiter.api.Test
 class ReplacementProjectionCalculatorTest {
     private val calculator = ReplacementProjectionCalculator()
 
+    /**
+     * A mixed source may repair a selected number, but variants on separate numbers never qualify.
+     */
+    @Test
+    fun ranksAndProjectsTheSelectedVariantRatherThanVolumeMetadata() {
+        val selected = MutationMarkSnapshot("★★★", MutationMarkKind.MARK)
+        val target =
+            specimen(id = "target", numExists = false, numMissing = true)
+                .copy(mutationId = "prague", mutationMark = selected)
+        val outside = target.copy(id = "outside", number = "2", mutationId = "brno")
+        val primary = volume(specimens = listOf(target, outside))
+        val printed = target.copy(id = "correct-number", numExists = true, numMissing = false)
+        val wrongMark =
+            printed.copy(
+                id = "wrong-mark",
+                mutationMark = MutationMarkSnapshot("★", MutationMarkKind.MARK),
+            )
+        val wrongMutation = printed.copy(id = "wrong-mutation", mutationId = "brno")
+        val split = volume(id = "split", specimens = listOf(wrongMark, wrongMutation))
+        val mixed = volume(id = "mixed", specimens = listOf(wrongMark, wrongMutation, printed))
+        val rules =
+            SpecimenMatchingRules(false, SpecimenVariant("prague", "★★★", MutationMarkKind.MARK))
+
+        val candidates =
+            calculator.evaluateCandidates(
+                primary,
+                emptyList(),
+                listOf(split, mixed),
+                missingSpecimenOnly,
+                rules,
+            )
+        assertEquals(listOf("mixed"), candidates.map { it.volumeId })
+        assertEquals(100999, candidates.single().dependentFillIndex)
+
+        val result = calculator.combine(primary, listOf(mixed), missingSpecimenOnly, rules)
+        assertEquals(1, result.requiredUnits)
+        assertEquals(0, result.remainingUnits)
+        assertEquals(
+            "correct-number",
+            result.replacementPlan.items.single().mainReplacement?.sourceSpecimenId,
+        )
+    }
+
     /** Counts selected degradation as uncovered until healthy sources replace each whole issue. */
     @Test
     fun restoresDegradedCoverageOnlyFromUsableReplacements() {
@@ -386,12 +429,11 @@ class ReplacementProjectionCalculatorTest {
         val candidate =
             target.copy(id = "candidate", number = "different-parent", attachmentNumber = "a-2")
 
-        assertTrue(matcher.matches(target, candidate, noOptionalMatching))
+        assertTrue(matcher.matches(target, candidate))
         assertFalse(
             matcher.matches(
                 target,
                 candidate.copy(name = "Different supplement"),
-                noOptionalMatching,
             )
         )
     }
@@ -439,9 +481,4 @@ private val missingSpecimenOnly =
         degradation = false,
     )
 
-private val noOptionalMatching =
-    SpecimenMatchingRules(
-        matchOwner = false,
-        matchMutation = false,
-        matchMutationalEdition = false,
-    )
+private val noOptionalMatching = SpecimenMatchingRules(matchOwner = false)

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useReplacementSourceCandidatesQuery } from '@/api/replacementSourceCandidates'
 import ModalContainer from '../ModalContainer'
 import PrepareScanModalContentTemplate from './steps/template/PrepareScanModalContentTemplate'
 import PrepareScanModalContentPreparation from './steps/preparation/PrepareScanModalContentPreparation'
@@ -7,7 +9,9 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import {
   createDefaultScanSettings,
+  scanTemplateSettingsSchema,
   TemplateState,
+  type EnabledReplacementVariants,
   type TScanTemplateSettings,
   type TTemplate,
 } from './schemas/schemas'
@@ -53,7 +57,14 @@ const PrepareScanWizard = ({
   const { t } = useTranslation()
   const { data: volumeTemplate, refetch: refetchTemplate } = templateQuery
   const [step, setStep] = useState(volumeTemplate ? 2 : 0)
+  const [enabledVariants, setEnabledVariants] =
+    useState<EnabledReplacementVariants>({
+      mutation: !!volumeTemplate?.replacementSourcesParameters.mutation,
+      mutationalEdition:
+        !!volumeTemplate?.replacementSourcesParameters.mutationalEdition,
+    })
   const settingsMethods = useForm<TScanTemplateSettings>({
+    resolver: zodResolver(scanTemplateSettingsSchema),
     defaultValues: volumeTemplate
       ? {
           issues: volumeTemplate.issues,
@@ -82,6 +93,33 @@ const PrepareScanWizard = ({
     control: settingsMethods.control,
     name: 'replacementSources',
   })
+  const issues = useWatch({ control: settingsMethods.control, name: 'issues' })
+  const parameters = useWatch({
+    control: settingsMethods.control,
+    name: 'replacementSourcesParameters',
+  })
+  const variantIncomplete =
+    (enabledVariants.mutation && !parameters.mutation) ||
+    (enabledVariants.mutationalEdition && !parameters.mutationalEdition)
+  const candidatesQuery = useReplacementSourceCandidatesQuery(
+    volumeId,
+    {
+      issues,
+      replacementSourcesParameters: parameters,
+      replacementSources: [],
+    },
+    step === 1 && !variantIncomplete
+  )
+  const canGenerate =
+    !variantIncomplete &&
+    candidatesQuery.isSuccess &&
+    replacementSources.every(
+      (source) =>
+        !source.volumeId ||
+        candidatesQuery.data.some(
+          (candidate) => candidate.source.volumeId === source.volumeId
+        )
+    )
 
   useEffect(() => {
     if (!volumeTemplate) return
@@ -96,6 +134,7 @@ const PrepareScanWizard = ({
 
   const nextStep = async () => {
     if (step === 1) {
+      if (!canGenerate || !(await settingsMethods.trigger())) return
       try {
         const latestTemplate = (await refetchTemplate()).data
         const template = await generateTemplateMutation.mutateAsync({
@@ -121,6 +160,7 @@ const PrepareScanWizard = ({
   const closeAfterDelete = () => {
     setStep(0)
     settingsMethods.reset(createDefaultScanSettings())
+    setEnabledVariants({ mutation: false, mutationalEdition: false })
     resetTemplate()
     setIsOpen(false)
   }
@@ -212,7 +252,10 @@ const PrepareScanWizard = ({
                   fullWidth
                   variant="outlined"
                   onClick={nextStep}
-                  disabled={step === 1 && generateTemplateMutation.isPending}
+                  disabled={
+                    step === 1 &&
+                    (!canGenerate || generateTemplateMutation.isPending)
+                  }
                 >
                   {t('prepare_scan_modal.wizard.next_step')}
                 </Button>
@@ -248,7 +291,15 @@ const PrepareScanWizard = ({
       {(step === 0 || step === 1) && (
         <FormProvider {...settingsMethods}>
           {step === 0 && <PrepareScanModalContentPreparation />}
-          {step === 1 && <PrepareScanModalContentVolumes volumeId={volumeId} />}
+          {step === 1 && (
+            <PrepareScanModalContentVolumes
+              volumeId={volumeId}
+              enabledVariants={enabledVariants}
+              onEnabledVariantsChange={setEnabledVariants}
+              variantIncomplete={variantIncomplete}
+              candidatesQuery={candidatesQuery}
+            />
+          )}
         </FormProvider>
       )}
 

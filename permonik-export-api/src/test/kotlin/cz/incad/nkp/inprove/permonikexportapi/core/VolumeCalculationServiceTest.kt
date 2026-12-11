@@ -27,7 +27,7 @@ class VolumeCalculationServiceTest {
             censored = false,
             degradation = false,
         )
-    private val rules = SpecimenMatchingRules(false, false, false)
+    private val rules = SpecimenMatchingRules(false)
 
     /** Ranks real candidate contents after prior sources and excludes already selected IDs. */
     @Test

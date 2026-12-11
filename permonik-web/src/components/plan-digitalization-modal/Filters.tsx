@@ -4,10 +4,10 @@ import Stack from '@mui/material/Stack'
 import { useController, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useLanguageCode } from '@/hooks/useLanguageCode'
-import { getMutationMarkLabel } from '@/utils/mutationMark'
+import { editionKey, getEditionFilterLabel } from '@/utils/mutationMark'
 import FacetSelect from './FacetSelect'
 import YearRangeFields from './YearRangeFields'
-import { editionKey, usePlanningFacetFilters } from './usePlanningFacetFilters'
+import { usePlanningFacetFilters } from './usePlanningFacetFilters'
 import { type PlanDigitalizationFilters } from './schemas'
 
 type Props = {
@@ -79,13 +79,7 @@ const Filters = ({
         label={t('plan_digitalization_modal.mutational_edition')}
         disabled={selectsDisabled}
         getKey={editionKey}
-        getLabel={(item) => {
-          if (item.type === 'NONE')
-            return t('plan_digitalization_modal.no_edition')
-          if (item.type === 'UNMARKED')
-            return t('plan_digitalization_modal.unmarked_edition')
-          return getMutationMarkLabel({ ...item, type: item.type })
-        }}
+        getLabel={getEditionFilterLabel}
       />
       <Box
         sx={{ minHeight: { md: 56 }, display: 'flex', alignItems: 'center' }}

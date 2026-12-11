@@ -1,10 +1,12 @@
 import { z } from 'zod'
-import { MutationMarkSchema } from '@/utils/mutationMark'
 import { TemplateState } from './templateStateSchema'
 import {
   mainReplacementSchema,
+  replacementSourceParametersSchema,
   replacementSchema,
   replacementSourceSchema,
+  TemplateSpecimenSchema,
+  templateIssuesSchema,
 } from './commonSchemas'
 import { VolumeSchema } from '@/schema/volume'
 
@@ -12,18 +14,6 @@ const TemplateVolumeSchema = VolumeSchema.extend({
   metaTitleName: z.string(),
   mutationName: z.string(),
   ownerName: z.string(),
-})
-
-export const TemplateSpecimenSchema = z.object({
-  id: z.string(),
-  number: z.string().nullish(),
-  attachmentNumber: z.string().nullish(),
-  name: z.string().nullish(),
-  publicationDate: z.string().nullish(),
-  mutationMark: MutationMarkSchema.nullable(),
-  isAttachment: z.boolean(),
-  numExists: z.boolean(),
-  numMissing: z.boolean(),
 })
 
 export const PrimaryMainScanSchema = z.object({
@@ -54,24 +44,11 @@ export const TemplateItemSchema = z.object({
 export const TemplateSchema = z.object({
   id: z.string(),
   version: z.number().int().nullable(),
-  state: z.nativeEnum(TemplateState),
+  state: z.enum(TemplateState),
   primaryVolume: TemplateVolumeSchema,
-  issues: z.object({
-    missingPages: z.boolean(),
-    damagedPages: z.boolean(),
-    illegiblyBound: z.boolean(),
-    missingSpecimen: z.boolean(),
-    censored: z.boolean(),
-    degradation: z.boolean(),
-  }),
+  issues: templateIssuesSchema,
   replacementSources: z.array(replacementSourceSchema),
-  replacementSourcesParameters: z.object({
-    metatitle: z.boolean(),
-    mutation: z.boolean(),
-    mutationalEdition: z.boolean(),
-    owner: z.boolean(),
-    timeOverlap: z.boolean(),
-  }),
+  replacementSourcesParameters: replacementSourceParametersSchema,
   primaryVolumeFillIndex: z.number().int().min(0).max(100999),
   combinedFillIndex: z.number().int().min(0).max(100999),
   items: z.array(TemplateItemSchema),
@@ -79,7 +56,6 @@ export const TemplateSchema = z.object({
   modifiedDate: z.string(),
 })
 
-export type TTemplateSpecimen = z.infer<typeof TemplateSpecimenSchema>
 export type TTemplateVolume = z.infer<typeof TemplateVolumeSchema>
 export type PrimaryMainScan = z.infer<typeof PrimaryMainScanSchema>
 export type ReplacementMainScan = z.infer<typeof ReplacementMainScanSchema>

@@ -21,6 +21,7 @@ import {
 } from '@/components/prepare-scan-modal/schemas/schemas'
 import IconCheckbox from '@/components/form/IconCheckbox'
 import { isLockingEnabled } from '../template/utils/templateItemLocking'
+import { useSpecimenVariantLabel } from '../template/utils/specimenLabels'
 import { formatPages, parsePages } from './pages'
 import ReplacementSourceInput from './ReplacementSourceInput'
 
@@ -66,6 +67,9 @@ const ReplacementInput = ({
   const { clearErrors, control, setError, setValue } =
     useFormContext<TTemplate>()
   const item = useWatch({ control, name })
+  const sourceVariantLabel = useSpecimenVariantLabel()(
+    item?.volume.volumeId ? item.sourceSpecimen : null
+  )
   const [pagesText, setPagesText] = useState(() =>
     formatPages(item?.pages ?? [])
   )
@@ -129,6 +133,11 @@ const ReplacementInput = ({
               value={field.value ?? createEmptyReplacementSource()}
               candidates={replacementSourceCandidates}
               onChange={(source) => {
+                if (field.value?.volumeId !== source.volumeId) {
+                  setValue(`${name}.sourceSpecimen`, null, {
+                    shouldDirty: true,
+                  })
+                }
                 field.onChange(source)
                 setValue(
                   `${name}.status`,
@@ -182,6 +191,14 @@ const ReplacementInput = ({
           </span>
         </Tooltip>
       </Stack>
+      {sourceVariantLabel && (
+        <Typography variant="body2" color="text.secondary" sx={{ pl: 4 }}>
+          {t(
+            'prepare_scan_modal.content_template.replacement_specimen_variant',
+            { variant: sourceVariantLabel }
+          )}
+        </Typography>
+      )}
       <Stack direction="row" gap={8} paddingLeft={4}>
         <Controller
           control={control}

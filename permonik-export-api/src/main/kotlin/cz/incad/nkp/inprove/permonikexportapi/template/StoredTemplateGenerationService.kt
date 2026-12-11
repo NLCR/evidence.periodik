@@ -3,6 +3,7 @@ package cz.incad.nkp.inprove.permonikexportapi.template
 import cz.incad.nkp.inprove.permonikexportapi.calculation.IssueSelection
 import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenMatchingRules
 import cz.incad.nkp.inprove.permonikexportapi.core.VolumeCalculationService
+import cz.incad.nkp.inprove.permonikexportapi.planning.specimenVariant
 import cz.incad.nkp.inprove.permonikexportapi.template.persistence.StoredTemplate
 import cz.incad.nkp.inprove.permonikexportapi.template.persistence.StoredTemplateRepository
 import org.springframework.dao.OptimisticLockingFailureException
@@ -118,6 +119,5 @@ internal fun TemplateIssues.toIssueSelection() =
 internal fun ReplacementSourcesParameters.toMatchingRules() =
     SpecimenMatchingRules(
         matchOwner = owner,
-        matchMutation = mutation,
-        matchMutationalEdition = mutationalEdition,
+        variant = specimenVariant(mutation, mutationalEdition),
     )

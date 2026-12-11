@@ -9,31 +9,38 @@ class FillIndexCalculator {
      * coverage when replacement issues are supplied.
      */
     fun calculate(volume: VolumeSnapshot, issues: IssueSelection? = null): FillIndex {
-        val warnings = volume.specimens.flatMap { it.unknownDamageWarnings() }.toMutableList()
-        val expected =
-            volume.specimens.filter { specimen ->
-                when {
-                    specimen.numExists && specimen.numMissing -> {
-                        warnings +=
-                            CalculationWarning(
-                                CalculationWarningCode.BOTH_EXISTING_AND_MISSING,
-                                specimen.id,
-                            )
-                        true
-                    }
-                    !specimen.numExists && !specimen.numMissing -> {
-                        warnings +=
-                            CalculationWarning(
-                                CalculationWarningCode.UNKNOWN_EXISTENCE_EXCLUDED,
-                                specimen.id,
-                            )
-                        false
-                    }
-                    else -> true
-                }
-            }
+        return calculate(volume.specimens, issues)
+    }
 
-        val existing = expected.filter(SpecimenSnapshot::numExists)
+    /** Calculates from recorded facts without requiring the full source snapshot. */
+    internal fun calculate(
+        specimens: List<FillIndexSpecimen>,
+        issues: IssueSelection? = null,
+    ): FillIndex {
+        val warnings = specimens.flatMap { it.unknownDamageWarnings() }.toMutableList()
+        val expected = specimens.filter { specimen ->
+            when {
+                specimen.numExists && specimen.numMissing -> {
+                    warnings +=
+                        CalculationWarning(
+                            CalculationWarningCode.BOTH_EXISTING_AND_MISSING,
+                            specimen.id,
+                        )
+                    true
+                }
+                !specimen.numExists && !specimen.numMissing -> {
+                    warnings +=
+                        CalculationWarning(
+                            CalculationWarningCode.UNKNOWN_EXISTENCE_EXCLUDED,
+                            specimen.id,
+                        )
+                    false
+                }
+                else -> true
+            }
+        }
+
+        val existing = expected.filter(FillIndexSpecimen::numExists)
         val covered = existing.count { issues == null || !it.requiresWholeReplacement(issues) }
         val coverage =
             if (expected.isEmpty()) {

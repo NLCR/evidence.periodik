@@ -7,6 +7,8 @@ import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import com.fasterxml.jackson.annotation.JsonTypeName
 import com.fasterxml.jackson.annotation.JsonValue
+import cz.incad.nkp.inprove.permonikexportapi.planning.MutationFilter
+import cz.incad.nkp.inprove.permonikexportapi.planning.MutationalEditionFilter
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
@@ -52,6 +54,7 @@ data class TemplateSpecimen(
     @get:JsonProperty("isAttachment") @param:JsonProperty("isAttachment") val isAttachment: Boolean,
     val numExists: Boolean,
     val numMissing: Boolean,
+    val mutationId: String? = null,
 )
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
@@ -81,6 +84,7 @@ data class MainReplacement(
     @field:Valid val volume: ReplacementSource,
     val pages: List<Int> = emptyList(),
     val status: ReplacementStatus,
+    val sourceSpecimen: TemplateSpecimen? = null,
 )
 
 data class Replacement(
@@ -89,6 +93,7 @@ data class Replacement(
     val status: ReplacementStatus,
     val locked: Boolean,
     val visible: Boolean = true,
+    val sourceSpecimen: TemplateSpecimen? = null,
 )
 
 data class ReplacementSource(
@@ -111,10 +116,21 @@ enum class ReplacementStatus {
 
 data class ReplacementSourcesParameters(
     val metatitle: Boolean,
-    val mutation: Boolean,
-    val mutationalEdition: Boolean,
+    @field:Valid val mutation: MutationFilter? = null,
+    @field:Valid val mutationalEdition: MutationalEditionFilter? = null,
     val owner: Boolean,
     val timeOverlap: Boolean,
+)
+
+data class ReplacementCandidate(
+    val source: ReplacementSource,
+    val matchingSpecimens: Int,
+    val existingSpecimens: Int,
+)
+
+data class ReplacementVariantOptions(
+    val mutationIds: List<String>,
+    val mutationalEditions: List<MutationalEditionFilter>,
 )
 
 data class ScanTemplateSettings(
@@ -142,6 +158,7 @@ data class ReplacementCandidateQuery(
 data class FillIndexQuery(
     @field:Valid val issues: TemplateIssues,
     val replacementSourcesIds: List<String>,
+    @field:Valid val replacementSourcesParameters: ReplacementSourcesParameters,
 )
 
 data class TemplateIssues(
