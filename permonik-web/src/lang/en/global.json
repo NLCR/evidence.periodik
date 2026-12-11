@@ -85,18 +85,22 @@
       "damaged_pages": "Damaged pages"
     },
     "content_volumes": {
-      "select_mutation": "Select a mutation",
-      "select_mutational_edition": "Select a mutational edition",
+      "scan_scope": "What do you want to digitize?",
+      "scope_field": "Digitization scope",
+      "whole_volume": "Entire volume",
+      "all_editions": "All mutational editions",
+      "variant_load_error": "Could not load mutations and mutational editions.",
+      "source_conditions": "Replacement rules",
       "primary_fill_index": "Primary volume fill index:",
       "result_fill_index": "Resulting volume fill index:",
-      "keep_title": "In replacement volumes, keep:",
+      "required_source_conditions": "Replacements retain:",
       "time_overlap": "Time range overlap",
+      "keep_owner": "Keep the same owner",
       "replacement_sources_title": "Replacement sources",
       "delete_replacement_source_aria": "Delete replacement source",
       "add_replacement_source_button": "Add replacement source"
     },
     "content_template": {
-      "outside_selected_variant": "Outside the selected variant",
       "replacement_specimen_variant": "Replacement issue: {{variant}}",
       "no_items": "No items are available for the selected filter.",
       "no_template": "No template is available for this volume.",
@@ -210,7 +214,7 @@
       "title": "Warning",
       "stay_button": "Stay in template step",
       "proceed_button": "Go to previous step",
-      "message": "If you now move to the preparation steps and then return, the template will be regenerated according to the settings in steps 1 and 2. Save it first to preserve locked items and notes. However, manual changes to unlocked items will be lost even if you save the template. Do you really want to continue?"
+      "message": "The template will be regenerated using the settings in steps 1 and 2. Save it first to keep locked choices and notes for issues that remain in the template. Manual edits to unlocked items will be lost. Changing the scope can remove issues from the template. Do you want to continue?"
     },
     "wizard": {
       "title": "Preparation for scanning",
@@ -262,11 +266,7 @@
   "specimens_overview": {
     "meta_title_not_found": "This meta title was not found",
     "sort_expired": "The sorted results have expired. Reload the table.",
-    "sort_label": "Sort order",
-    "sort_default": "Default: by publication date",
-    "sort_clear": "Clear sorting",
-    "sort_ascending": "ascending",
-    "sort_descending": "descending",
+    "sort_clear": "Clear all sorting",
     "sort_too_many": "Too many issues to sort. Narrow the results using the filters.",
     "specimens_not_found": "No results can be displayed for the given search. Please adjust your search parameters",
     "switch_to_table": "Switch to table",

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { TSpecimenOverview, TSpecimensOverview } from '@/schema/specimen'
-import { getMutationMarkLabel } from '@/utils/mutationMark'
 
 export type GroupedRow = TSpecimenOverview & {
   volumesByOwner: Map<string, Map<string, TSpecimenOverview>>
@@ -15,18 +14,6 @@ type GroupedSpecimens = {
 
 const emptyPages: readonly TSpecimensOverview[] = []
 
-const getSpecimenRowKey = (specimen: TSpecimenOverview) =>
-  JSON.stringify([
-    specimen.publicationDate.slice(0, 10),
-    specimen.mutationId,
-    specimen.name,
-    specimen.editionId,
-    getMutationMarkLabel(specimen.mutationMark),
-    specimen.isAttachment,
-    specimen.isAttachment ? specimen.attachmentNumber : specimen.number,
-    specimen.pagesCount,
-  ])
-
 const groupSpecimens = (
   pages: readonly TSpecimensOverview[],
   previous?: GroupedSpecimens
@@ -36,8 +23,7 @@ const groupSpecimens = (
 
   for (const page of pages.slice(previous?.pages.length ?? 0)) {
     for (const specimen of page.specimens) {
-      const { ownerId, volumeId } = specimen
-      const key = getSpecimenRowKey(specimen)
+      const { ownerId, volumeId, groupKey: key } = specimen
       let row = rowsByKey.get(key)
       let volumes = row?.volumesByOwner.get(ownerId)
       if (volumes?.has(volumeId)) continue

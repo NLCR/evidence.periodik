@@ -15,11 +15,6 @@ export const scanTemplateSettingsSchema = z.object({
 
 export type TScanTemplateSettings = z.infer<typeof scanTemplateSettingsSchema>
 
-export type EnabledReplacementVariants = Record<
-  'mutation' | 'mutationalEdition',
-  boolean
->
-
 export const createDefaultScanSettings = (): TScanTemplateSettings => ({
   issues: {
     missingPages: true,

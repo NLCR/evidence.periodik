@@ -100,16 +100,35 @@ class SpecimenIntegrationTest extends AbstractSolrIntegrationTest {
                         firstId, titleId, date, "Morning", "A", true));
         solrClient.commit(SPECIMEN_CORE_NAME);
 
+        String groupKey = null;
         for (int offset = 0; offset < 2; offset++) {
-            mockMvc.perform(
-                            post("/api/specimen/" + titleId + "/list")
-                                    .queryParam("offset", String.valueOf(offset))
-                                    .queryParam("rows", "1")
-                                    .queryParam("facets", facetsJson(SpecimenFacetsFactory.empty()))
-                                    .queryParam("view", "TABLE"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.specimens[0].id", is(offset == 0 ? firstId : secondId)))
-                    .andExpect(jsonPath("$.count", is(4)));
+            var result =
+                    mockMvc.perform(
+                                    post("/api/specimen/" + titleId + "/list")
+                                            .queryParam("offset", String.valueOf(offset))
+                                            .queryParam("rows", "1")
+                                            .queryParam(
+                                                    "facets",
+                                                    facetsJson(SpecimenFacetsFactory.empty()))
+                                            .queryParam("view", "TABLE"))
+                            .andExpect(status().isOk())
+                            .andExpect(
+                                    jsonPath(
+                                            "$.specimens[0].id",
+                                            is(offset == 0 ? firstId : secondId)))
+                            .andExpect(jsonPath("$.specimens[0].groupKey").isNotEmpty())
+                            .andExpect(jsonPath("$.count", is(4)));
+            if (offset == 0) {
+                groupKey =
+                        objectMapper
+                                .readTree(result.andReturn().getResponse().getContentAsString())
+                                .path("specimens")
+                                .path(0)
+                                .path("groupKey")
+                                .asString();
+            } else {
+                result.andExpect(jsonPath("$.specimens[0].groupKey", is(groupKey)));
+            }
         }
     }
 
@@ -156,10 +175,20 @@ class SpecimenIntegrationTest extends AbstractSolrIntegrationTest {
                                 .andExpect(jsonPath("$.count", is(6)))
                                 .andExpect(jsonPath("$.specimens[0].name", is(name)));
                 if (name.equals("Mixed")) {
-                    result.andExpect(
-                            jsonPath(
-                                    "$.specimens[*].barCode",
-                                    containsInAnyOrder("100", "900", "001")));
+                    var specimens =
+                            objectMapper
+                                    .readTree(result.andReturn().getResponse().getContentAsString())
+                                    .path("specimens");
+                    var groupKey = specimens.path(0).path("groupKey").asString();
+                    result.andExpect(jsonPath("$.specimens[0].groupKey").isNotEmpty())
+                            .andExpect(
+                                    jsonPath(
+                                            "$.specimens[*].groupKey",
+                                            containsInAnyOrder(groupKey, groupKey, groupKey)))
+                            .andExpect(
+                                    jsonPath(
+                                            "$.specimens[*].barCode",
+                                            containsInAnyOrder("100", "900", "001")));
                 } else {
                     result.andExpect(jsonPath("$.specimens", hasSize(1)));
                 }

@@ -94,6 +94,7 @@ type TModalContainerProps = {
   height?: string
   // Vlastni akce ve footeru misto defaultnich tlacitek.
   customDialogActions?: ReactNode
+  contentKey?: string | number
 }
 
 const ModalContainer: FC<TModalContainerProps> = ({
@@ -113,6 +114,7 @@ const ModalContainer: FC<TModalContainerProps> = ({
   height = undefined,
   customDialogActions = null,
   maxWidth = undefined,
+  contentKey = undefined,
 }) => {
   const { t } = useTranslation()
 
@@ -165,6 +167,7 @@ const ModalContainer: FC<TModalContainerProps> = ({
           </IconButton>
         </Box>
         <Box
+          key={contentKey}
           sx={{
             overflowY: style === 'scrollable' ? 'auto' : 'hidden',
             paddingRight: style === 'scrollable' ? '16px' : '0px',

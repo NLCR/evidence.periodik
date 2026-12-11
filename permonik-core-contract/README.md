@@ -215,13 +215,15 @@ each remaining candidate against the primary plus prior sources in priority orde
 Only then does it sort by `dependentFillIndex` descending and volume ID ascending.
 Specimen-level natural-number/attachment matching and ambiguity detection remain
 in export. Ranking, fill-index preview and template generation use the same
-variant for primary and source specimens. Template creation still retains the
-other primary specimens and includes the recorded identity of calculated replacements.
+variant for primary and source specimens. New template generation includes only
+specimens in the selected variant (or the entire volume without a filter).
+Synchronization keeps the scope already saved in the template. Calculated
+replacements include the recorded identity of the source specimen.
 
 In the export REST API, `replacementSourcesParameters.mutation` is now an object
 with `id` and `mutationalEdition` an object with `type` and optional `mark`.
 Null means unrestricted. `GET /api/export/volume/{volumeId}/template/replacement-variants`
-lists the primary volume's observed options. `replacement-candidates` returns a
+lists the primary volume's observed editions grouped by mutation. `replacement-candidates` returns a
 `source` plus `matchingSpecimens` and `existingSpecimens` for each candidate;
 `fill-index` accepts the same replacement source parameters. The optional
 `sourceSpecimen` on a generated replacement is absent when no actual source

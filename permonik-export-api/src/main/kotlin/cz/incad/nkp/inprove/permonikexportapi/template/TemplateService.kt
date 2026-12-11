@@ -20,7 +20,7 @@ interface TemplateService {
     fun delete(volumeId: String)
 
     /** Lists the variants of existing numbers in the primary volume. */
-    fun replacementVariants(volumeId: String): ReplacementVariantOptions
+    fun replacementVariants(volumeId: String): List<ReplacementMutationOptions>
 
     /** Finds ordered replacement volume candidates for the unresolved template issues. */
     fun replacementCandidates(

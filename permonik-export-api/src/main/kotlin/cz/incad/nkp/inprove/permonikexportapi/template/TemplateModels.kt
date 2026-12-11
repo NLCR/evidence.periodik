@@ -128,8 +128,8 @@ data class ReplacementCandidate(
     val existingSpecimens: Int,
 )
 
-data class ReplacementVariantOptions(
-    val mutationIds: List<String>,
+data class ReplacementMutationOptions(
+    val mutationId: String,
     val mutationalEditions: List<MutationalEditionFilter>,
 )
 

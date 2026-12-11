@@ -296,7 +296,15 @@ public class SpecimenService implements SpecimenDefinition {
                         .toList();
 
         List<SpecimenOverviewDTO> specimenDTOList =
-                specimenList.stream().map(specimenMapper::toSpecimenOverviewDTO).toList();
+                specimenList.stream()
+                        .map(specimen -> {
+                            var dto = specimenMapper.toSpecimenOverviewDTO(specimen);
+                            dto.setGroupKey(
+                                    objectMapper.writeValueAsString(
+                                            SpecimenTableSorting.rowKey(specimen)));
+                            return dto;
+                        })
+                        .toList();
 
         SolrQuery statsQuery = new SolrQuery("*:*");
         statsQuery.setFilterQueries(

@@ -18,6 +18,7 @@ public interface SpecimenMapper {
     @Mapping(target = "mutationMark.mark", source = "mutationMark")
     @Mapping(target = "mutationMark.type", source = "mutationMarkType")
     @Mapping(target = "mutationMark.description", source = "mutationMarkDescription")
+    @Mapping(target = "groupKey", ignore = true)
     SpecimenOverviewDTO toSpecimenOverviewDTO(Specimen specimen);
 
     @InheritInverseConfiguration

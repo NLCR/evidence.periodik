@@ -22,7 +22,9 @@ class TemplateGenerator {
         sources: List<StoredVolumeSnapshot>,
         calculation: CombinedVolume,
         settings: ScanTemplateSettings,
+        scopeIds: Set<String>? = null,
     ): TemplateContent {
+        val selectedIds = scopeIds ?: calculation.snapshot.specimens.mapTo(mutableSetOf()) { it.id }
         val sourceById = sources.associateBy(StoredVolumeSnapshot::id)
         val selectedSources =
             settings.replacementSources
@@ -59,7 +61,7 @@ class TemplateGenerator {
             replacementSources = selectedSources,
             items =
                 primary.specimens
-                    .filter { it.numExists || it.numMissing }
+                    .filter { it.id in selectedIds && (it.numExists || it.numMissing) }
                     .sortedWith(compareSpecimenOrder)
                     .map {
                         it.toTemplateItem(
