@@ -31,7 +31,9 @@ class SecurityConfiguration {
             .securityContext { it.securityContextRepository(securityContexts) }
             .csrf { it.spa().csrfTokenRepository(csrf) }
             .authorizeHttpRequests {
-                it.requestMatchers(
+                it.requestMatchers(HttpMethod.GET, "/api/ws")
+                    .authenticated()
+                    .requestMatchers(
                         "/api/auth/**",
                         "/api/me",
                         "/error",

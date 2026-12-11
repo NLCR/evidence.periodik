@@ -366,6 +366,8 @@
       "Sunday": "Nedeľa"
     },
     "volume_description": "Detailný popis zväzku",
+    "presence_editors": "Zväzok upravujú: {{names}}",
+    "presence_viewers": "Prezerajúci používatelia: {{count}}",
     "date": "Dátum",
     "missing_number": "Číslo chýba",
     "missing_number_short": "Číslo<br />chýba",

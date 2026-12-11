@@ -49,6 +49,8 @@ Auth:
 - `permonik-identity-gateway` owns users, login, logout, `/api/me`, `/api/user/**`, browser sessions and SAML
 - basic login exists only in the `dev` profile; test/prod use Spring Security SAML with eduID discovery
 - browser authentication uses an 8h Redis session and CSRF protection
+- real-time browser features use same-origin STOMP at `/api/ws` on the identity gateway. Require the browser session and CONNECT CSRF token, authorize each topic subscription and application destination, and deny direct client sends to `/topic/**`. Use the shared reconnecting frontend client; the in-process broker assumes one gateway instance.
+- volume presence is advisory, never a write lock. Existing volume details join a per-volume topic, edit mode requires `VOLUME_WRITE` and the volume's assigned owner, and viewers are deduplicated by account. Redis hash-field leases expire after 45 seconds; do not persist presence or use it to authorize writes.
 - the gateway emits short-lived, audience-specific internal JWTs
 - `permonik-api` and `permonik-export-api` are stateless OAuth2 Resource Servers and never read browser sessions
 - internal gRPC uses a separate mandatory `CORE_EXPORT_GRPC_TOKEN`, not user JWTs; only `BatchGetVolumeContents`, `SearchReplacementVolumes`, `QueryPlanningVolumes`, `BatchGetPlanningSpecimens` and `QueryPlanningFacets` are permitted, with explicitly trusted cross-owner reads on the private Compose network

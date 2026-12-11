@@ -67,6 +67,12 @@ public class VolumeController {
         return volumeService.getVolumeDetailById(id, onlyPublic);
     }
 
+    @GetMapping("/{id}/owner-id")
+    public String getVolumeOwnerId(@PathVariable String id)
+            throws SolrServerException, IOException {
+        return volumeService.getVolumeOwnerId(id);
+    }
+
     @Operation(summary = "Gets volume stats by given id")
     @GetMapping("/{id}/stats")
     public VolumeOverviewStatsDTO getVolumeOverviewStats(@PathVariable String id)

@@ -25,9 +25,11 @@ import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
+import org.springframework.session.SessionRepository
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -53,7 +55,18 @@ constructor(
     private val passwordEncoder: PasswordEncoder,
     private val jwtService: JwtService,
 ) {
+    @MockitoBean private lateinit var sessions: SessionRepository<*>
+
     @AfterEach fun clearSecurityContext() = SecurityContextHolder.clearContext()
+
+    @Test
+    fun anonymousRequestCannotUpgradeToWebSocket() {
+        mvc.get("/api/ws") {
+                header("Connection", "Upgrade")
+                header("Upgrade", "websocket")
+            }
+            .andExpect { status { isForbidden() } }
+    }
 
     /** Verifies database-generated identity survives owner writes and subsequent updates. */
     @Test
@@ -330,7 +343,7 @@ constructor(
 
     companion object {
         private val postgres =
-                  PostgreSQLContainer("postgres:19.0").withPassword(UUID.randomUUID().toString()).apply {
+            PostgreSQLContainer("postgres:19.0").withPassword(UUID.randomUUID().toString()).apply {
                 start()
             }
 

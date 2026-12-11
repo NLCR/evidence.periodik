@@ -365,6 +365,8 @@
       "Sunday": "Sunday"
     },
     "volume_description": "Detailed volume description",
+    "presence_editors": "Editing this volume: {{names}}",
+    "presence_viewers": "Viewers: {{count}}",
     "date": "Date",
     "missing_number": "Missing issue No.",
     "missing_number_short": "Missing<br />issue No.",

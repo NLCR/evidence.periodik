@@ -1659,6 +1659,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@stomp/stompjs@npm:^7.5.0":
+  version: 7.5.0
+  resolution: "@stomp/stompjs@npm:7.5.0"
+  checksum: 10/01c22ceb1c27d3488f6810c02c891fad737a133d6623f7645e134f2e62bdd17478e19ba69bf4ebb63fbf6257b619de3907100d01b34695399511a03644417498
+  languageName: node
+  linkType: hard
+
 "@tanstack/query-core@npm:5.96.0":
   version: 5.96.0
   resolution: "@tanstack/query-core@npm:5.96.0"
@@ -7338,6 +7345,7 @@ __metadata:
     "@rolldown/plugin-babel": "npm:^0.2.3"
     "@sentry/react": "npm:^10.47.0"
     "@sentry/vite-plugin": "npm:^5.1.1"
+    "@stomp/stompjs": "npm:^7.5.0"
     "@tanstack/react-query": "npm:^5.96.0"
     "@tanstack/react-query-devtools": "npm:^5.96.0"
     "@types/babel__core": "npm:^7.20.5"

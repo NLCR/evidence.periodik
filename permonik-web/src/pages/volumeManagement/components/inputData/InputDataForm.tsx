@@ -50,7 +50,7 @@ const InputDataForm = ({
   formMethods,
 }: Omit<InputDataProps, 'isVolumeLoading'>) => {
   const { volumeId } = useParams()
-  const { locked, setLocked } = useInputDataEditabilityContext()
+  const { disabled, locked, setLocked } = useInputDataEditabilityContext()
   const { t } = useTranslation('global')
 
   const setHasUnsavedData = useVolumeManagementStore(
@@ -211,7 +211,7 @@ const InputDataForm = ({
         </TableBody>
       </Table>
       <Periodicity editions={editions} metaTitles={metaTitles} />
-      {(volumeId || locked) && (
+      {!disabled && (volumeId || locked) && (
         <ConfirmDialog
           TriggerButton={
             <Button sx={{ marginTop: 1 }} fullWidth variant="outlined">

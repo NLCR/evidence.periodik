@@ -88,6 +88,12 @@ public class VolumeService implements VolumeDefinition {
         return volumeList.getFirst();
     }
 
+    public String getVolumeOwnerId(String volumeId) throws SolrServerException, IOException {
+        return referenceDataService
+                .findActiveVolumeOwner(volumeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     public VolumeDetailDTO getVolumeDetailById(String volumeId, Boolean onlyPublic)
             throws SolrServerException, IOException {
 

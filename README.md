@@ -117,6 +117,10 @@ Stack se ukončí příkazem:
 docker compose down
 ```
 
+## Živé aktualizace
+
+Detail svazku ukazuje jména editujících a počet dalších uživatelů, kteří ho prohlížejí. Jde o upozornění, které neblokuje uložení. Prohlížeč se připojuje přes přihlášenou session na `/api/ws` (STOMP nad WebSocketem). Pokud před Gateway stojí reverzní proxy, musí na této cestě předat WebSocket upgrade a zachovat veřejný původ požadavku. Vestavěný broker předpokládá jednu instanci Gateway; dočasné záznamy přítomnosti drží Redis 8.0+.
+
 ## Backendové závislosti
 
 Po změně verzí backendových závislostí přegenerujte lockfily všech modulů najednou:
@@ -127,9 +131,9 @@ Po změně verzí backendových závislostí přegenerujte lockfily všech modul
 
 Změněné soubory `gradle.lockfile` patří do stejného commitu jako změny verzí. Nepřepisujte je ručně ani dílčím příkazem typu `test --write-locks`: ten nepokryje všechny konfigurace včetně produkčního classpath pro Jib.
 
-## Deployment image
+## Kontejnerové obrazy pro nasazení
 
-Lokální development image není určený k nasazení. Deployment image používají Java 25 Distroless runtime a vytvářejí se přes Jib:
+Lokální vývojový obraz není určený k nasazení. Obrazy pro nasazení používají prostředí Distroless s Javou 25 a sestavují se pomocí Jibu:
 
 ```bash
 ./gradlew --no-configuration-cache :permonik-api:jibDockerBuild
@@ -137,20 +141,29 @@ Lokální development image není určený k nasazení. Deployment image použí
 ./gradlew --no-configuration-cache :permonik-identity-gateway:jibDockerBuild
 ```
 
-## Export API
+## Exportní API
 
-The internal `BatchGetVolumeContents` gRPC service and export stored-snapshot
-client form the production export path. Compose supplies the explicit target
-`static://permonik-api:9090`; the gRPC port is not published to the host. Authentication
-uses the shared service token, not browser JWTs. Traffic is plaintext and must remain
-on the trusted internal network. See [the contract README](permonik-core-contract/README.md)
-for configuration, cross-owner service authorization, limits and Docker-free tests.
-The export endpoints use PostgreSQL-backed templates, real core data and the production
-calculation layer. Protected endpoints are under `/api/export/**`; finalized public
-integration remains under `/api/integration/**`. PostgreSQL stores the versioned JSONB
-snapshot, audit data and active-template uniqueness. `TemplateWorkflowService` provides
-transactional editing and state transitions with finalization locks. Public integration
-resolves barcodes directly against finalized template snapshots; it does not need a
-separate barcode lookup RPC in core.
+Při exportu klient načítá uložený obsah svazků z Core přes interní gRPC operaci
+`BatchGetVolumeContents`. Compose nastavuje cílovou adresu `static://permonik-api:9090`;
+gRPC port není vystaven na hostitelském počítači. K ověření se používá sdílený token
+služby, nikoli JWT uživatele z prohlížeče. Komunikace není šifrovaná a musí zůstat
+v důvěryhodné vnitřní síti. Konfiguraci, oprávnění služby ke čtení napříč vlastníky,
+limity a testy bez Dockeru popisuje [dokumentace gRPC rozhraní](permonik-core-contract/README.md).
 
-Vsechny `/api/export/**` operace vyzaduji jedinou permission `TEMPLATE_MANAGE`, kterou maji role `admin`, `user` a `digitalization`. Pristup je napric vsemi knihovnami bez owner kontrol; verejna integrace zustava bez autentizace. Role `user` ma navic `VOLUME_WRITE`, `VOLUME_DELETE` a `SPECIMEN_DELETE` pro evidenci svazku a exemplaru, ale nema administraci uzivatelu ani ciselniku. Role `digitalization` zdrojova data menit nemuze. Core zapisy svazku a exemplaru nadale vyzaduji prirazeneho vlastnika, a to i pro administratora. Po zmene mapovani permissions je potreba nove prihlaseni, protoze session uchovava seznam authorities z okamziku prihlaseni.
+Exportní API pracuje s předlohami uloženými v PostgreSQL a výpočty provádí nad skutečnými
+daty z Core. Chráněné operace jsou pod `/api/export/**`; veřejné rozhraní pro dokončené
+předlohy je pod `/api/integration/**`. PostgreSQL ukládá verzované snímky předloh ve
+formátu JSONB a auditní údaje a hlídá, aby měl každý svazek nejvýše jednu aktivní předlohu.
+`TemplateWorkflowService` zajišťuje transakční úpravy a změny stavu včetně zamykání při
+finalizaci. Veřejná integrace vyhledává čárové kódy přímo v uložených snímcích dokončených
+předloh, takže nepotřebuje samostatnou vyhledávací operaci v Core.
+
+Všechny operace pod `/api/export/**` vyžadují oprávnění `TEMPLATE_MANAGE`, které mají
+role `admin`, `user` a `digitalization`. Předlohy lze spravovat napříč knihovnami bez kontroly
+přiřazeného vlastníka. Veřejná integrace nevyžaduje přihlášení.
+
+Role `user` má navíc oprávnění `VOLUME_WRITE`, `VOLUME_DELETE` a `SPECIMEN_DELETE` pro
+evidenci svazků a exemplářů, nikoli však pro správu uživatelů a číselníků. Role
+`digitalization` nemůže měnit zdrojová data. Zápisy svazků a exemplářů v Core nadále
+vyžadují přiřazeného vlastníka, a to i u administrátora. Po změně přiřazení oprávnění
+k rolím je potřeba se znovu přihlásit: relace uchovává oprávnění platná v okamžiku přihlášení.

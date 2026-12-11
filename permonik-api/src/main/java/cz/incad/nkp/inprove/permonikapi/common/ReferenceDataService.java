@@ -37,6 +37,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.apache.solr.client.solrj.SolrClient;
@@ -420,6 +421,13 @@ public class ReferenceDataService {
     public List<String> getActiveVolumeIds(Collection<String> ids)
             throws SolrServerException, IOException {
         return getVolumesByIds(ids, ID_FIELD).stream().map(Volume::getId).toList();
+    }
+
+    public Optional<String> findActiveVolumeOwner(String id)
+            throws SolrServerException, IOException {
+        return getVolumesByIds(List.of(id), OWNER_ID_FIELD).stream()
+                .findFirst()
+                .map(Volume::getOwnerId);
     }
 
     private List<Volume> getVolumesByIds(Collection<String> ids, String... fields)

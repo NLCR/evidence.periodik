@@ -19,10 +19,7 @@ class SessionController {
         return ResponseEntity.ok(principal.toMeResponse())
     }
 
-    @GetMapping("/auth/csrf")
-    fun csrf(token: CsrfToken) {
-        token.token
-    }
+    @GetMapping("/auth/csrf") fun csrf(token: CsrfToken): CsrfToken = token
 }
 
 data class MeResponse(

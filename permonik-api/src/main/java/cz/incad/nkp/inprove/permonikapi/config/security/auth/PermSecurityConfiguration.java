@@ -79,6 +79,8 @@ public class PermSecurityConfiguration {
                                     .permitAll()
                                     .requestMatchers(HttpMethod.DELETE, "/api/specimen/**")
                                     .hasAuthority("SPECIMEN_DELETE")
+                                    .requestMatchers(HttpMethod.GET, "/api/volume/*/owner-id")
+                                    .authenticated()
                                     .requestMatchers(HttpMethod.GET, "/api/volume/**")
                                     .permitAll()
                                     .requestMatchers(HttpMethod.PUT, "/api/volume/**")
