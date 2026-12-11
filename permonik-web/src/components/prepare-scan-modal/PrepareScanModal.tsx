@@ -11,7 +11,6 @@ import {
   createDefaultScanSettings,
   scanTemplateSettingsSchema,
   TemplateState,
-  type EnabledReplacementVariants,
   type TScanTemplateSettings,
   type TTemplate,
 } from './schemas/schemas'
@@ -57,20 +56,19 @@ const PrepareScanWizard = ({
   const { t } = useTranslation()
   const { data: volumeTemplate, refetch: refetchTemplate } = templateQuery
   const [step, setStep] = useState(volumeTemplate ? 2 : 0)
-  const [enabledVariants, setEnabledVariants] =
-    useState<EnabledReplacementVariants>({
-      mutation: !!volumeTemplate?.replacementSourcesParameters.mutation,
-      mutationalEdition:
-        !!volumeTemplate?.replacementSourcesParameters.mutationalEdition,
-    })
   const settingsMethods = useForm<TScanTemplateSettings>({
     resolver: zodResolver(scanTemplateSettingsSchema),
     defaultValues: volumeTemplate
       ? {
           issues: volumeTemplate.issues,
           replacementSources: volumeTemplate.replacementSources,
-          replacementSourcesParameters:
-            volumeTemplate.replacementSourcesParameters,
+          replacementSourcesParameters: {
+            ...volumeTemplate.replacementSourcesParameters,
+            mutationalEdition: volumeTemplate.replacementSourcesParameters
+              .mutation
+              ? volumeTemplate.replacementSourcesParameters.mutationalEdition
+              : null,
+          },
           primaryVolumeFillIndex: volumeTemplate.primaryVolumeFillIndex,
         }
       : createDefaultScanSettings(),
@@ -98,9 +96,6 @@ const PrepareScanWizard = ({
     control: settingsMethods.control,
     name: 'replacementSourcesParameters',
   })
-  const variantIncomplete =
-    (enabledVariants.mutation && !parameters.mutation) ||
-    (enabledVariants.mutationalEdition && !parameters.mutationalEdition)
   const candidatesQuery = useReplacementSourceCandidatesQuery(
     volumeId,
     {
@@ -108,10 +103,9 @@ const PrepareScanWizard = ({
       replacementSourcesParameters: parameters,
       replacementSources: [],
     },
-    step === 1 && !variantIncomplete
+    step === 1 && isOpen
   )
   const canGenerate =
-    !variantIncomplete &&
     candidatesQuery.isSuccess &&
     replacementSources.every(
       (source) =>
@@ -160,7 +154,6 @@ const PrepareScanWizard = ({
   const closeAfterDelete = () => {
     setStep(0)
     settingsMethods.reset(createDefaultScanSettings())
-    setEnabledVariants({ mutation: false, mutationalEdition: false })
     resetTemplate()
     setIsOpen(false)
   }
@@ -181,10 +174,11 @@ const PrepareScanWizard = ({
 
   return (
     <ModalContainer
-      minWidth="40rem"
-      maxHeight="95vh"
-      height={step === 0 ? 'fit-content' : '95vh'}
-      width={step === 0 ? 'fit-content' : '80vw'}
+      minWidth="min(40rem, 90vw)"
+      maxHeight="calc(100dvh - 5rem)"
+      height={step === 2 ? 'calc(100dvh - 5rem)' : 'fit-content'}
+      width={step === 2 ? '90vw' : 'min(48rem, 90vw)'}
+      contentKey={step}
       header={`${t('prepare_scan_modal.wizard.title')} - ${stepTitle}`}
       opened={isOpen}
       onClose={() => {
@@ -206,6 +200,7 @@ const PrepareScanWizard = ({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
+              gap: 1,
               paddingTop: '16px',
             }}
           >
@@ -294,9 +289,6 @@ const PrepareScanWizard = ({
           {step === 1 && (
             <PrepareScanModalContentVolumes
               volumeId={volumeId}
-              enabledVariants={enabledVariants}
-              onEnabledVariantsChange={setEnabledVariants}
-              variantIncomplete={variantIncomplete}
               candidatesQuery={candidatesQuery}
             />
           )}

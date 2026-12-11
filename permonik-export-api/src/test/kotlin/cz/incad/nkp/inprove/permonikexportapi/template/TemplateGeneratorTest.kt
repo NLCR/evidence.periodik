@@ -3,6 +3,7 @@ package cz.incad.nkp.inprove.permonikexportapi.template
 import cz.incad.nkp.inprove.permonikexportapi.calculation.IssueSelection
 import cz.incad.nkp.inprove.permonikexportapi.calculation.ReplacementProjectionCalculator
 import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenMatchingRules
+import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenVariant
 import cz.incad.nkp.inprove.permonikexportapi.calculation.specimen
 import cz.incad.nkp.inprove.permonikexportapi.calculation.volume
 import cz.incad.nkp.inprove.permonikexportapi.core.StoredLocalizedName
@@ -17,6 +18,73 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TemplateGeneratorTest {
+    /** Keeps only the selected variant in new templates and retains an explicitly stored scope. */
+    @Test
+    fun usesTheCalculatedScopeUnlessSynchronizingStoredItems() {
+        val primary =
+            storedVolume("primary", "PRIMARY", storedSpecimen()).let {
+                it.copy(
+                    specimens = it.specimens + storedSpecimen("other").copy(mutationId = "other")
+                )
+            }
+        val settings =
+            ScanTemplateSettings(
+                issues = TemplateIssues(true, false, false, true, false, false),
+                replacementSourcesParameters =
+                    ReplacementSourcesParameters(
+                        metatitle = true,
+                        owner = false,
+                        timeOverlap = true,
+                    ),
+                replacementSources = emptyList(),
+                primaryVolumeFillIndex = 0,
+            )
+        val snapshot =
+            volume(specimens = listOf(specimen(), specimen("other").copy(mutationId = "other")))
+        val calculator = ReplacementProjectionCalculator()
+        val generator = TemplateGenerator()
+        val whole =
+            calculator.combine(
+                snapshot,
+                emptyList(),
+                settings.issues.toIssues(),
+                SpecimenMatchingRules(false),
+            )
+        val selected =
+            calculator.combine(
+                snapshot,
+                emptyList(),
+                settings.issues.toIssues(),
+                SpecimenMatchingRules(false, SpecimenVariant(mutationId = "mutation")),
+            )
+        val fullTemplate = generator.generate(primary, emptyList(), whole, settings)
+        val scopedTemplate = generator.generate(primary, emptyList(), selected, settings)
+
+        assertEquals(setOf("specimen", "other"), fullTemplate.items.map { it.specimen.id }.toSet())
+        assertEquals("specimen", scopedTemplate.items.single().specimen.id)
+        assertEquals(
+            scopedTemplate.items,
+            TemplateRules.mergeLockedItems(
+                fullTemplate.items,
+                scopedTemplate.items,
+                allowScopeChange = true,
+            ),
+        )
+        assertEquals(
+            fullTemplate.items.map { it.specimen.id },
+            generator
+                .generate(
+                    primary,
+                    emptyList(),
+                    selected,
+                    settings,
+                    scopeIds = setOf("specimen", "other"),
+                )
+                .items
+                .map { it.specimen.id },
+        )
+    }
+
     /**
      * Verifies calculated assignments and source notes while retaining edited notes on
      * regeneration.

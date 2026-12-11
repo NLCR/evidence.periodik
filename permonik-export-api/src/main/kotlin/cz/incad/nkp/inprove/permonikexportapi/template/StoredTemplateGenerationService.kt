@@ -24,8 +24,26 @@ class StoredTemplateGenerationService(
      * template.
      */
     @Transactional
-    fun generate(volumeId: String, settings: ScanTemplateSettings): StoredTemplate {
+    fun generate(volumeId: String, settings: ScanTemplateSettings): StoredTemplate =
+        generate(volumeId, settings, storedScope = null)
+
+    /** Keeps synchronization within the stored scope; explicit generation selects a new scope. */
+    private fun generate(
+        volumeId: String,
+        settings: ScanTemplateSettings,
+        storedScope: Set<String>?,
+    ): StoredTemplate {
         TemplateRules.validateParameters(settings.replacementSourcesParameters)
+        if (
+            storedScope == null &&
+                settings.replacementSourcesParameters.run {
+                    mutation == null && mutationalEdition != null
+                }
+        ) {
+            throw InvalidTemplateException(
+                "Select a mutation before selecting a mutational edition"
+            )
+        }
         val sourceIds =
             settings.replacementSources
                 .sortedBy { it.priority ?: Int.MAX_VALUE }
@@ -43,7 +61,15 @@ class StoredTemplateGenerationService(
                 sources = calculation.sources,
                 calculation = calculation.combined,
                 settings,
+                scopeIds = storedScope,
             )
+        if (
+            storedScope == null &&
+                settings.replacementSourcesParameters.mutation != null &&
+                generatedContent.items.none { it.specimen.numExists }
+        ) {
+            throw InvalidTemplateException("The selected variant has no existing specimens")
+        }
         val current =
             templates.findActiveByVolumeId(volumeId)
                 ?: return save(
@@ -65,6 +91,7 @@ class StoredTemplateGenerationService(
                             TemplateRules.mergeLockedItems(
                                 current.content.items,
                                 generatedContent.items,
+                                allowScopeChange = storedScope == null,
                             )
                     )
             )
@@ -89,6 +116,7 @@ class StoredTemplateGenerationService(
                 primaryVolumeFillIndex = current.content.primaryVolumeFillIndex,
                 version = version,
             ),
+            storedScope = current.content.items.mapTo(mutableSetOf()) { it.specimen.id },
         )
     }
 

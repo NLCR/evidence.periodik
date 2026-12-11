@@ -88,18 +88,21 @@ object TemplateRules {
     fun mergeLockedItems(
         current: List<TemplateItem>,
         generated: List<TemplateItem>,
+        allowScopeChange: Boolean = false,
     ): List<TemplateItem> {
         val currentById = current.associateBy { it.specimen.id }
+        val generatedIds = generated.mapTo(mutableSetOf()) { it.specimen.id }
         if (
             currentById.size != current.size ||
-                currentById.keys != generated.mapTo(mutableSetOf()) { it.specimen.id }
+                generatedIds.size != generated.size ||
+                (!allowScopeChange && currentById.keys != generatedIds)
         ) {
             throw InvalidTemplateException(
                 "Generated items must contain every stored specimen exactly once"
             )
         }
         return generated.map { item ->
-            val previous = currentById.getValue(item.specimen.id)
+            val previous = currentById[item.specimen.id] ?: return@map item
             val lockedReplacements = previous.pageReplacements.filter { it.locked }
             val lockedPages = lockedReplacements.flatMapTo(mutableSetOf()) { it.pages }
             val generatedReplacements =

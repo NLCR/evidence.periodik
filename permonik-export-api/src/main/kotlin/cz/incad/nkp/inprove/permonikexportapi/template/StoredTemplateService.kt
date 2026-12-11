@@ -44,17 +44,19 @@ class StoredTemplateService(
     }
 
     /** Lists only variants recorded on existing primary specimens. */
-    override fun replacementVariants(volumeId: String): ReplacementVariantOptions {
-        val existing = calculations.existingSpecimens(volumeId)
-        return ReplacementVariantOptions(
-            mutationIds = existing.map { it.mutationId }.distinct().sorted(),
-            mutationalEditions =
-                existing
-                    .mapNotNull { it.mutationMark.toEditionFilter() }
-                    .distinct()
-                    .sortedWith(compareBy({ it.type }, { it.mark })),
-        )
-    }
+    override fun replacementVariants(volumeId: String): List<ReplacementMutationOptions> =
+        calculations
+            .existingSpecimens(volumeId)
+            .groupBy { it.mutationId }
+            .map { (mutationId, specimens) ->
+                ReplacementMutationOptions(
+                    mutationId,
+                    specimens
+                        .mapNotNull { it.mutationMark.toEditionFilter() }
+                        .distinct()
+                        .sortedWith(compareBy({ it.type }, { it.mark })),
+                )
+            }
 
     /** Finds real core candidates and maps their server-owned metadata to replacement sources. */
     override fun replacementCandidates(

@@ -86,18 +86,22 @@
       "damaged_pages": "Poškodené strany"
     },
     "content_volumes": {
-      "select_mutation": "Vyberte mutáciu",
-      "select_mutational_edition": "Vyberte mutačné vydanie",
+      "scan_scope": "Čo chcete digitalizovať?",
+      "scope_field": "Rozsah digitalizácie",
+      "whole_volume": "Celý zväzok",
+      "all_editions": "Všetky mutačné vydania",
+      "variant_load_error": "Nepodarilo sa načítať mutácie a mutačné vydania.",
+      "source_conditions": "Podmienky náhrad",
       "primary_fill_index": "Index vyplnenosti primárneho zväzku:",
       "result_fill_index": "Index vyplnenosti výsledného zväzku:",
-      "keep_title": "V náhradných zväzkoch je nutné zachovať:",
-      "time_overlap": "Prekryv časového rozsahu",
+      "required_source_conditions": "Náhrady zachovávajú:",
+      "time_overlap": "Časový prekryv",
+      "keep_owner": "Zachovať vlastníka",
       "replacement_sources_title": "Zdroje náhrad",
       "delete_replacement_source_aria": "Zmazať zdroj náhrady",
       "add_replacement_source_button": "Pridať zdroj náhrad"
     },
     "content_template": {
-      "outside_selected_variant": "Mimo vybraného variantu",
       "replacement_specimen_variant": "Náhradné číslo: {{variant}}",
       "no_items": "Pre zvolený filter nie sú dostupné žiadne položky.",
       "no_template": "Pre tento zväzok nie je dostupná žiadna predloha.",
@@ -211,7 +215,7 @@
       "title": "Upozornenie",
       "stay_button": "Zostať v kroku predlohy",
       "proceed_button": "Prejsť na predchádzajúci krok",
-      "message": "Ak teraz prejdete do prípravných krokov a potom sa vrátite späť, predloha sa znovu vygeneruje podľa nastavení v krokoch 1 a 2. Uložte ju preto najprv, aby sa zachovali uzamknuté položky a poznámky. O ručné úpravy neuzamknutých položiek však prídete aj po uložení. Naozaj chcete pokračovať?"
+      "message": "Predloha sa znova vygeneruje podľa nastavení v krokoch 1 a 2. Najprv ju uložte, aby sa pri číslach, ktoré zostanú v predlohe, zachovali uzamknuté voľby a poznámky. Ručné úpravy neuzamknutých položiek sa nezachovajú. Zmenou rozsahu môžete čísla z predlohy odstrániť. Chcete pokračovať?"
     },
     "wizard": {
       "title": "Príprava na skenovanie",

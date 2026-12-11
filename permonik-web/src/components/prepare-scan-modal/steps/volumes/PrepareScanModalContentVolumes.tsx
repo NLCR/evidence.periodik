@@ -1,10 +1,11 @@
 import Box from '@mui/material/Box'
-import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
+import Button from '@mui/material/Button'
+import Divider from '@mui/material/Divider'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import Alert from '@mui/material/Alert'
 import { useTranslation } from 'react-i18next'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useCalculatedFillIndexQuery } from '@/api/volumeCalculatedFillIndex'
@@ -15,94 +16,28 @@ import {
 } from '@/api/replacementSourceCandidates'
 import { useLanguageCode } from '@/hooks/useLanguageCode'
 import { editionKey, getEditionFilterLabel } from '@/utils/mutationMark'
-import {
-  type EnabledReplacementVariants,
-  type TScanTemplateSettings,
-} from '../../schemas/schemas'
+import { type TScanTemplateSettings } from '../../schemas/schemas'
 import FillIndexIndicator from '../../../FillIndexIndicator'
 import FormCheckbox from '../../../form/FormCheckbox'
 import ReplacementSourcesSelection from './ReplacementSourcesSelection'
 
 type Props = {
   volumeId: string
-  enabledVariants: EnabledReplacementVariants
-  onEnabledVariantsChange: (enabled: EnabledReplacementVariants) => void
-  variantIncomplete: boolean
   candidatesQuery: ReturnType<typeof useReplacementSourceCandidatesQuery>
 }
 
-type VariantSelectProps = {
-  label: string
-  selectLabel: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-  options: { value: string; label: string }[]
-  selected: string
-  onSelect: (value: string) => void
-}
-
-const VariantSelect = ({
-  label,
-  selectLabel,
-  checked,
-  onCheckedChange,
-  options,
-  selected,
-  onSelect,
-}: VariantSelectProps) => (
-  <Box
-    sx={{
-      display: 'grid',
-      alignItems: 'center',
-      gap: 1.5,
-      gridTemplateColumns: {
-        xs: 'minmax(0, 1fr)',
-        sm: '12rem minmax(0, 16rem)',
-      },
-    }}
-  >
-    <FormControlLabel
-      label={label}
-      sx={{ mx: 0 }}
-      control={
-        <Checkbox
-          checked={checked}
-          disabled={!checked && options.length === 0}
-          onChange={(_, value) => onCheckedChange(value)}
-        />
-      }
-    />
-    {checked && (
-      <TextField
-        select
-        fullWidth
-        size="small"
-        required
-        label={selectLabel}
-        value={selected}
-        onChange={(event) => onSelect(event.target.value)}
-      >
-        {options.map((option) => (
-          <MenuItem key={option.value} value={option.value}>
-            {option.label}
-          </MenuItem>
-        ))}
-      </TextField>
-    )}
-  </Box>
-)
-
 const PrepareScanModalContentVolumes = ({
   volumeId,
-  enabledVariants,
-  onEnabledVariantsChange,
-  variantIncomplete,
   candidatesQuery,
 }: Props) => {
   const { t } = useTranslation()
   const { languageCode } = useLanguageCode()
   const { control, setValue } = useFormContext<TScanTemplateSettings>()
-  const { data: options } = useReplacementVariantOptionsQuery(volumeId)
+  const {
+    data: options,
+    isError: optionsError,
+    refetch,
+  } = useReplacementVariantOptionsQuery(volumeId)
   const { data: mutations } = useMutationListQuery()
 
   const primaryVolumeFillIndex = useWatch({
@@ -113,7 +48,7 @@ const PrepareScanModalContentVolumes = ({
   const replacementSources = useWatch({ control, name: 'replacementSources' })
   const parameters = useWatch({ control, name: 'replacementSourcesParameters' })
 
-  const mutationIds = new Set(options?.mutationIds)
+  const mutationIds = new Set(options?.map(({ mutationId }) => mutationId))
   if (parameters.mutation) mutationIds.add(parameters.mutation.id)
   const mutationOptions = Array.from(mutationIds, (id) => ({
     value: id,
@@ -122,7 +57,9 @@ const PrepareScanModalContentVolumes = ({
       id,
   })).sort((a, b) => a.label.localeCompare(b.label, languageCode))
   const editions = new Map(
-    options?.mutationalEditions.map((edition) => [editionKey(edition), edition])
+    options
+      ?.find(({ mutationId }) => mutationId === parameters.mutation?.id)
+      ?.mutationalEditions.map((edition) => [editionKey(edition), edition])
   )
   if (parameters.mutationalEdition)
     editions.set(
@@ -144,123 +81,149 @@ const PrepareScanModalContentVolumes = ({
     .filter(Boolean)
     .join(' ')
 
-  const toggleVariant = (
-    key: keyof EnabledReplacementVariants,
-    value: boolean
-  ) => {
-    onEnabledVariantsChange({ ...enabledVariants, [key]: value })
-    if (!value)
-      setValue(`replacementSourcesParameters.${key}`, null, {
-        shouldDirty: true,
-      })
-  }
-
   const { data: calculatedPrimaryFillIndex } = useCalculatedFillIndexQuery(
-    variantIncomplete ? undefined : volumeId,
+    volumeId,
     {
       issues,
       replacementSourcesParameters: parameters,
       replacementSourcesIds: [],
     }
   )
-  const { data: calculatedFillIndex } = useCalculatedFillIndexQuery(
-    variantIncomplete ? undefined : volumeId,
-    {
-      issues,
-      replacementSourcesParameters: parameters,
-      replacementSourcesIds: replacementSources.flatMap((source) =>
-        source.volumeId ? [source.volumeId] : []
-      ),
-    }
-  )
+  const { data: calculatedFillIndex } = useCalculatedFillIndexQuery(volumeId, {
+    issues,
+    replacementSourcesParameters: parameters,
+    replacementSourcesIds: replacementSources.flatMap((source) =>
+      source.volumeId ? [source.volumeId] : []
+    ),
+  })
 
   return (
-    <Box gap={2} display={'flex'} flexDirection={'column'}>
-      <Typography>
-        {t('prepare_scan_modal.content_volumes.primary_fill_index')}{' '}
-        <FillIndexIndicator
-          value={calculatedPrimaryFillIndex ?? primaryVolumeFillIndex}
-          displayHint
-        />
-      </Typography>
-      <Typography>
-        {t('prepare_scan_modal.content_volumes.result_fill_index')}{' '}
-        <FillIndexIndicator
-          value={calculatedFillIndex ?? primaryVolumeFillIndex}
-          displayHint
-        />
-      </Typography>
-      <Box>
-        <Typography variant="h6">
-          {t('prepare_scan_modal.content_volumes.keep_title')}
+    <Stack spacing={2} divider={<Divider />}>
+      <Stack spacing={0.5}>
+        <Typography variant="body2">
+          {t('prepare_scan_modal.content_volumes.primary_fill_index')}{' '}
+          <FillIndexIndicator
+            value={calculatedPrimaryFillIndex ?? primaryVolumeFillIndex}
+            displayHint
+          />
         </Typography>
-        <Stack spacing={1.5}>
-          <FormCheckbox
-            disabled
-            name="replacementSourcesParameters.metatitle"
-            label={t('common.fields.meta_title')}
+        <Typography variant="body2">
+          {t('prepare_scan_modal.content_volumes.result_fill_index')}{' '}
+          <FillIndexIndicator
+            value={calculatedFillIndex ?? primaryVolumeFillIndex}
+            displayHint
           />
-          <FormCheckbox
-            disabled
-            name="replacementSourcesParameters.timeOverlap"
-            label={t('prepare_scan_modal.content_volumes.time_overlap')}
-          />
-          <VariantSelect
-            label={t('common.fields.mutation')}
-            selectLabel={t(
-              'prepare_scan_modal.content_volumes.select_mutation'
-            )}
-            checked={enabledVariants.mutation}
-            onCheckedChange={(value) => toggleVariant('mutation', value)}
-            options={mutationOptions}
-            selected={parameters.mutation?.id ?? ''}
-            onSelect={(id) =>
+        </Typography>
+      </Stack>
+      <Stack component="section" spacing={1.5}>
+        <Typography variant="h6" component="h2">
+          {t('prepare_scan_modal.content_volumes.scan_scope')}
+        </Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField
+            select
+            fullWidth
+            label={t('prepare_scan_modal.content_volumes.scope_field')}
+            value={parameters.mutation?.id ?? ''}
+            slotProps={{
+              inputLabel: { shrink: true },
+              select: { displayEmpty: true },
+            }}
+            onChange={({ target: { value } }) =>
               setValue(
-                'replacementSourcesParameters.mutation',
-                { id },
+                'replacementSourcesParameters',
+                {
+                  ...parameters,
+                  mutation: value ? { id: value } : null,
+                  mutationalEdition: null,
+                },
                 { shouldDirty: true }
               )
             }
-          />
-          <VariantSelect
-            label={t('common.fields.mutation_mark')}
-            selectLabel={t(
-              'prepare_scan_modal.content_volumes.select_mutational_edition'
-            )}
-            checked={enabledVariants.mutationalEdition}
-            onCheckedChange={(value) =>
-              toggleVariant('mutationalEdition', value)
-            }
-            options={editionOptions}
-            selected={selectedEdition ? editionKey(selectedEdition) : ''}
-            onSelect={(key) =>
-              setValue(
-                'replacementSourcesParameters.mutationalEdition',
-                editions.get(key) ?? null,
-                { shouldDirty: true }
-              )
-            }
-          />
-          <FormCheckbox
-            name="replacementSourcesParameters.owner"
-            label={t('common.fields.owner')}
-          />
+          >
+            <MenuItem value="">
+              {t('prepare_scan_modal.content_volumes.whole_volume')}
+            </MenuItem>
+            {mutationOptions.map(({ value, label }) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
+          {selectedMutation && (
+            <TextField
+              select
+              fullWidth
+              label={t('common.fields.mutation_mark')}
+              value={selectedEdition ? editionKey(selectedEdition) : ''}
+              slotProps={{
+                inputLabel: { shrink: true },
+                select: { displayEmpty: true },
+              }}
+              onChange={({ target: { value } }) =>
+                setValue(
+                  'replacementSourcesParameters.mutationalEdition',
+                  editions.get(value) ?? null,
+                  { shouldDirty: true }
+                )
+              }
+            >
+              <MenuItem value="">
+                {t('prepare_scan_modal.content_volumes.all_editions')}
+              </MenuItem>
+              {editionOptions.map(({ value, label }) => (
+                <MenuItem key={value} value={value}>
+                  {label}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
         </Stack>
+        {optionsError && !options && (
+          <Alert
+            severity="error"
+            action={
+              <Button color="inherit" onClick={() => void refetch()}>
+                {t('common.retry_fetch')}
+              </Button>
+            }
+          >
+            {t('prepare_scan_modal.content_volumes.variant_load_error')}
+          </Alert>
+        )}
+      </Stack>
+      <Box component="section">
+        <Typography variant="h6" component="h2">
+          {t('prepare_scan_modal.content_volumes.source_conditions')}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {t('prepare_scan_modal.content_volumes.required_source_conditions')}{' '}
+          {[
+            t('common.fields.meta_title'),
+            t('prepare_scan_modal.content_volumes.time_overlap'),
+            parameters.mutation && t('common.fields.mutation'),
+            parameters.mutationalEdition && t('common.fields.mutation_mark'),
+            parameters.owner && t('common.fields.owner'),
+          ]
+            .filter(Boolean)
+            .join(', ')}
+        </Typography>
+        <FormCheckbox
+          name="replacementSourcesParameters.owner"
+          label={t('prepare_scan_modal.content_volumes.keep_owner')}
+        />
       </Box>
-
-      <Box gap={1} display={'flex'} flexDirection={'column'}>
-        <Typography variant="h6">
+      <Stack component="section" spacing={1.5}>
+        <Typography variant="h6" component="h2">
           {t('prepare_scan_modal.content_volumes.replacement_sources_title')}
         </Typography>
-        {!variantIncomplete && (
-          <ReplacementSourcesSelection
-            volumeId={volumeId}
-            selectedVariantLabel={selectedVariantLabel}
-            candidatesQuery={candidatesQuery}
-          />
-        )}
-      </Box>
-    </Box>
+        <ReplacementSourcesSelection
+          volumeId={volumeId}
+          selectedVariantLabel={selectedVariantLabel}
+          candidatesQuery={candidatesQuery}
+        />
+      </Stack>
+    </Stack>
   )
 }
 

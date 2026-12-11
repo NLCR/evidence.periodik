@@ -3,10 +3,7 @@ import { type TFunction } from 'i18next'
 import { useMutationListQuery } from '@/api/mutation'
 import { useLanguageCode } from '@/hooks/useLanguageCode'
 import { getEditionFilterLabel } from '@/utils/mutationMark'
-import {
-  type TReplacementSourceParameters,
-  type TTemplateSpecimen,
-} from '@/components/prepare-scan-modal/schemas/schemas'
+import { type TTemplateSpecimen } from '@/components/prepare-scan-modal/schemas/schemas'
 
 export const getNumberLabel = (specimen: TTemplateSpecimen, t: TFunction) => {
   if (specimen.number)
@@ -44,25 +41,4 @@ export const useSpecimenVariantLabel = () => {
       )
     return [mutation ?? specimen.mutationId, edition].filter(Boolean).join(' ')
   }
-}
-
-export const isOutsideSelectedVariant = (
-  specimen: TTemplateSpecimen,
-  parameters: TReplacementSourceParameters
-) => {
-  if (
-    parameters.mutation &&
-    specimen.mutationId &&
-    parameters.mutation.id !== specimen.mutationId
-  )
-    return true
-
-  const selected = parameters.mutationalEdition
-  const actual = specimen.mutationMark
-  if (!selected || !actual) return false
-  if (selected.type === 'NONE') return actual.type !== 'MARK' || !!actual.mark
-  return (
-    (!!selected.type && selected.type !== actual.type) ||
-    (!!selected.mark && selected.mark !== actual.mark)
-  )
 }

@@ -20,10 +20,12 @@ const replacementCandidatesSchema = z.array(
   })
 )
 
-const replacementVariantOptionsSchema = z.object({
-  mutationIds: z.array(z.string()),
-  mutationalEditions: z.array(EditionFilterSchema),
-})
+const replacementVariantOptionsSchema = z.array(
+  z.object({
+    mutationId: z.string(),
+    mutationalEditions: z.array(EditionFilterSchema),
+  })
+)
 
 export const useReplacementVariantOptionsQuery = (volumeId: string) =>
   useQuery({
