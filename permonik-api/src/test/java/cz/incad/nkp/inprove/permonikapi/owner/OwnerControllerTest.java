@@ -1,28 +1,5 @@
 package cz.incad.nkp.inprove.permonikapi.owner;
 
-import cz.incad.nkp.inprove.permonikapi.support.TestSecuritySupport;
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
-import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
-import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
-import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterAutoConfiguration;
-import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
-import java.util.UUID;
-
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +11,28 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import cz.incad.nkp.inprove.permonikapi.support.TestSecuritySupport;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = OwnerController.class)
 @Import(OwnerControllerTest.TestSecurityConfiguration.class)
@@ -49,26 +48,26 @@ class OwnerControllerTest {
     static class TestSecurityConfiguration {
         @Bean
         SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-            http
-                .authorizeHttpRequests((authz) -> authz
-                    .requestMatchers(HttpMethod.GET, "/api/owner/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/owner/**").authenticated()
-                    .requestMatchers(HttpMethod.PUT, "/api/owner/**").authenticated()
-                    .anyRequest().denyAll()
-                )
-                .csrf(AbstractHttpConfigurer::disable)
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .formLogin(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable);
+            http.authorizeHttpRequests(authz ->
+                            authz.requestMatchers(HttpMethod.GET, "/api/owner/**")
+                                    .permitAll()
+                                    .requestMatchers(HttpMethod.POST, "/api/owner/**")
+                                    .authenticated()
+                                    .requestMatchers(HttpMethod.PUT, "/api/owner/**")
+                                    .authenticated()
+                                    .anyRequest()
+                                    .denyAll())
+                    .csrf(AbstractHttpConfigurer::disable)
+                    .httpBasic(AbstractHttpConfigurer::disable)
+                    .formLogin(AbstractHttpConfigurer::disable)
+                    .logout(AbstractHttpConfigurer::disable);
             return http.build();
         }
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
-    MockMvc mockMvc;
+    @org.springframework.beans.factory.annotation.Autowired MockMvc mockMvc;
 
-    @MockitoBean
-    OwnerService ownerService;
+    @MockitoBean OwnerService ownerService;
 
     @Test
     // Verifies public listing endpoint is accessible without authentication.
@@ -81,9 +80,9 @@ class OwnerControllerTest {
         when(ownerService.getOwners()).thenReturn(List.of(owner));
 
         mockMvc.perform(get("/api/owner/list/all"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$", hasSize(1)))
-            .andExpect(jsonPath("$[0].name", is("Public Library")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name", is("Public Library")));
     }
 
     @Test
@@ -92,58 +91,72 @@ class OwnerControllerTest {
         when(ownerService.getOwners()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/owner/list/all"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
     // Verifies create endpoint is protected and rejects anonymous request.
     void createOwner_requiresAuthentication() throws Exception {
-        mockMvc.perform(post("/api/owner")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "Library", "shorthand": "LIB", "sigla": "LIB001"}
-                    """))
-            .andExpect(status().isForbidden());
+        mockMvc.perform(
+                        post("/api/owner")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {"name": "Library", "shorthand": "LIB", "sigla": "LIB001"}
+                                        """))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     // Verifies authenticated create request is delegated to service layer.
     void createOwner_createsAndReturns200() throws Exception {
-        mockMvc.perform(post("/api/owner")
-                .with(SecurityMockMvcRequestPostProcessors.authentication(TestSecuritySupport.authentication()))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "New Library", "shorthand": "NEW", "sigla": "NEW001"}
-                    """))
-            .andExpect(status().isOk());
+        mockMvc.perform(
+                        post("/api/owner")
+                                .with(
+                                        SecurityMockMvcRequestPostProcessors.authentication(
+                                                TestSecuritySupport.authentication()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {"name": "New Library", "shorthand": "NEW", "sigla": "NEW001"}
+                                        """))
+                .andExpect(status().isOk());
 
-        verify(ownerService).createOwner(eq(new cz.incad.nkp.inprove.permonikapi.owner.dto.CreatableOwnerDTO(
-            "New Library", "NEW", "NEW001"
-        )));
+        verify(ownerService)
+                .createOwner(
+                        eq(
+                                new cz.incad.nkp.inprove.permonikapi.owner.dto.CreatableOwnerDTO(
+                                        "New Library", "NEW", "NEW001")));
     }
 
     @Test
     // Verifies update endpoint is protected and rejects anonymous request.
     void updateOwner_requiresAuthentication() throws Exception {
-        mockMvc.perform(put("/api/owner/some-id")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"id": "some-id", "name": "Updated", "shorthand": "UPD", "sigla": "UPD001"}
-                    """))
-            .andExpect(status().isForbidden());
+        mockMvc.perform(
+                        put("/api/owner/some-id")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {"id": "some-id", "name": "Updated", "shorthand": "UPD", "sigla": "UPD001"}
+                                        """))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     // Verifies authenticated update request is delegated to service layer.
     void updateOwner_updatesExistingOwner() throws Exception {
-        mockMvc.perform(put("/api/owner/some-id")
-                .with(SecurityMockMvcRequestPostProcessors.authentication(TestSecuritySupport.authentication()))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"id": "some-id", "name": "Updated", "shorthand": "UPD", "sigla": "UPD001"}
-                    """))
-            .andExpect(status().isOk());
+        mockMvc.perform(
+                        put("/api/owner/some-id")
+                                .with(
+                                        SecurityMockMvcRequestPostProcessors.authentication(
+                                                TestSecuritySupport.authentication()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {"id": "some-id", "name": "Updated", "shorthand": "UPD", "sigla": "UPD001"}
+                                        """))
+                .andExpect(status().isOk());
 
         verify(ownerService).updateOwner(eq("some-id"), any(Owner.class));
     }

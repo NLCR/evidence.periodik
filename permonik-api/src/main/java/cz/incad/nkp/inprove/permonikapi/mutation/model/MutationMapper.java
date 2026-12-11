@@ -1,12 +1,11 @@
 package cz.incad.nkp.inprove.permonikapi.mutation.model;
 
+import static org.mapstruct.MappingConstants.ComponentModel.SPRING;
+
+import java.util.UUID;
 import org.mapstruct.InheritInverseConfiguration;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-
-import java.util.UUID;
-
-import static org.mapstruct.MappingConstants.ComponentModel.SPRING;
 
 @Mapper(componentModel = SPRING)
 public interface MutationMapper {
@@ -23,5 +22,4 @@ public interface MutationMapper {
     @InheritInverseConfiguration
     @Mapping(target = "id", defaultExpression = "java(generateUUID())")
     Mutation toModel(MutationDTO dto);
-
 }

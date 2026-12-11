@@ -37,16 +37,22 @@ class StoredTemplatePlanningService(private val core: CoreVolumeClient) : Templa
                 val to = row.dateTo.atZone(ZoneOffset.UTC)
                 val firstYear = maxOf(from.year, query.yearFrom)
                 val lastYear = minOf(to.year, query.yearTo)
-                if (firstYear > lastYear) continue
+                if (firstYear > lastYear) {
+                    continue
+                }
 
                 val specimens = contents.getValue(row.id)
                 val existing = specimens.filter { it.numExists }
                 val selection =
                     if (variant.isRestricted) {
                         specimens.filter { variant.matches(it.mutationId, it.mutationMark) }
-                    } else specimens
+                    } else {
+                        specimens
+                    }
                 val matching = selection.count { it.numExists }
-                if (variant.isRestricted && matching == 0) continue
+                if (variant.isRestricted && matching == 0) {
+                    continue
+                }
                 val fillIndex = fillIndexCalculator.calculate(selection).value
                 val pagesCount = existing.sumOf { it.pagesCount.toLong() }
                 val library = row.ownerId to row.ownerShorthand
@@ -60,8 +66,18 @@ class StoredTemplatePlanningService(private val core: CoreVolumeClient) : Templa
                             id = row.id,
                             barCode = row.barCode,
                             fillIndex = fillIndex,
-                            monthFrom = if (year == from.year) from.monthValue else 1,
-                            monthTo = if (year == to.year) to.monthValue else 12,
+                            monthFrom =
+                                if (year == from.year) {
+                                    from.monthValue
+                                } else {
+                                    1
+                                },
+                            monthTo =
+                                if (year == to.year) {
+                                    to.monthValue
+                                } else {
+                                    12
+                                },
                             pagesCount = pagesCount,
                             continuesFromPreviousYear = from.year < year,
                             continuesIntoNextYear = to.year > year,

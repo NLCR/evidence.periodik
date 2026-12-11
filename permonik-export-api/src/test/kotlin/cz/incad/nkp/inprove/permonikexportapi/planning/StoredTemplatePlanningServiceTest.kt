@@ -58,26 +58,54 @@ class StoredTemplatePlanningServiceTest {
         assertEquals(listOf("1960", "1961", "1962"), result.map(TemplatePlanningYear::year))
         val libraries1960 = result[0].libraries.associateBy { it.id }
         val libraries1961 = result[1].libraries.associateBy { it.id }
+        val firstIn1960 =
+            TemplatePlanningVolume(
+                id = "first",
+                barCode = "BARCODE-1",
+                fillIndex = 67999,
+                monthFrom = 3,
+                monthTo = 12,
+                pagesCount = 20,
+                continuesFromPreviousYear = false,
+                continuesIntoNextYear = true,
+                matchingSpecimens = 2,
+                existingSpecimens = 2,
+            )
+        val secondIn1960 =
+            TemplatePlanningVolume(
+                id = "second",
+                barCode = "BARCODE-2",
+                fillIndex = 0,
+                monthFrom = 1,
+                monthTo = 12,
+                pagesCount = 0,
+                continuesFromPreviousYear = false,
+                continuesIntoNextYear = false,
+                matchingSpecimens = 0,
+                existingSpecimens = 0,
+            )
         assertEquals(setOf("owner-a", "owner-b"), libraries1960.keys)
         assertEquals(
-            listOf(
-                TemplatePlanningVolume("second", "BARCODE-2", 0, 1, 12, 0, false, false, 0, 0),
-                TemplatePlanningVolume("first", "BARCODE-1", 67999, 3, 12, 20, false, true, 2, 2),
-            ),
+            listOf(secondIn1960, firstIn1960),
             libraries1960.getValue("owner-a").volumes,
         )
         assertEquals("BARCODE-3", libraries1960.getValue("owner-b").volumes.single().barCode)
         assertEquals(
-            TemplatePlanningVolume("first", "BARCODE-1", 67999, 1, 12, 20, true, true, 2, 2),
+            firstIn1960.copy(monthFrom = 1, continuesFromPreviousYear = true),
             libraries1961.getValue("owner-a").volumes.single(),
         )
         assertEquals("B", libraries1961.getValue("owner-b").shorthand)
         assertEquals(
-            TemplatePlanningVolume("fourth", "BARCODE-4", 0, 2, 2, 0, false, false, 0, 0),
+            secondIn1960.copy(id = "fourth", barCode = "BARCODE-4", monthFrom = 2, monthTo = 2),
             libraries1961.getValue("owner-b").volumes.single(),
         )
         assertEquals(
-            TemplatePlanningVolume("first", "BARCODE-1", 67999, 1, 6, 20, true, false, 2, 2),
+            firstIn1960.copy(
+                monthFrom = 1,
+                monthTo = 6,
+                continuesFromPreviousYear = true,
+                continuesIntoNextYear = false,
+            ),
             result[2].libraries.single().volumes.single(),
         )
 
@@ -106,13 +134,15 @@ class StoredTemplatePlanningServiceTest {
             )
         val query =
             TemplatePlanningQuery(
-                "title",
-                1953,
-                1953,
-                MutationFilter("mutation"),
-                MutationalEditionFilter("★★★", PlanningEditionType.MARK),
+                metaTitleId = "title",
+                yearFrom = 1953,
+                yearTo = 1953,
+                mutation = MutationFilter("mutation"),
+                mutationalEdition = MutationalEditionFilter("★★★", PlanningEditionType.MARK),
             )
-        doReturn(listOf(volume("mixed", 1953, "owner-a", "BARCODE")))
+        doReturn(
+                listOf(volume(id = "mixed", year = 1953, ownerId = "owner-a", barcode = "BARCODE"))
+            )
             .`when`(core)
             .queryPlanningVolumes(query)
         doReturn(mapOf("mixed" to recorded)).`when`(core).batchGetPlanningSpecimens(listOf("mixed"))
@@ -129,7 +159,12 @@ class StoredTemplatePlanningServiceTest {
             id = id,
             barCode = barcode,
             ownerId = ownerId,
-            ownerShorthand = if (ownerId == "owner-a") "A" else "B",
+            ownerShorthand =
+                if (ownerId == "owner-a") {
+                    "A"
+                } else {
+                    "B"
+                },
             dateFrom = Instant.parse("$year-01-01T00:00:00Z"),
             dateTo = Instant.parse("$year-12-31T00:00:00Z"),
         )

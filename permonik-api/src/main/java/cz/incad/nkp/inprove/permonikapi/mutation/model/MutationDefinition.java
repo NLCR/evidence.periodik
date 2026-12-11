@@ -15,5 +15,4 @@ public interface MutationDefinition {
     String NAME_EN_FIELD = "name_en";
     String NAME_EN_SEARCH_FIELD = "name_en_search";
     String NAME_EN_SORT_FIELD = "name_en_sort";
-
 }

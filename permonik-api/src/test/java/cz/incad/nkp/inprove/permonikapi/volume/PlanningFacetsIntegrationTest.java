@@ -32,7 +32,9 @@ class PlanningFacetsIntegrationTest extends AbstractSolrIntegrationTest {
         var deleted = volume("title");
         deleted.setField("deleted", "2026-01-01T00:00:00Z");
         var volumes = new ArrayList<SolrInputDocument>();
-        for (int i = 0; i < 10; i++) volumes.add(volume("title"));
+        for (int i = 0; i < 10; i++) {
+            volumes.add(volume("title"));
+        }
         var otherTitle = volume("other");
         volumes.add(otherTitle);
         volumes.add(deleted);

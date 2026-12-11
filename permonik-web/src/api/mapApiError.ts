@@ -20,6 +20,14 @@ export const mapApiError = (
     return i18next.t('plan_digitalization_modal.timeout')
   }
 
+  if (status === 410 && message === 'Specimen sort has expired') {
+    return i18next.t('specimens_overview.sort_expired')
+  }
+
+  if (status === 422 && message === 'Too many specimens to sort') {
+    return i18next.t('specimens_overview.sort_too_many')
+  }
+
   if (status >= 500 && status < 600) {
     return i18next.t('common.error_occurred_when_loading_data')
   }

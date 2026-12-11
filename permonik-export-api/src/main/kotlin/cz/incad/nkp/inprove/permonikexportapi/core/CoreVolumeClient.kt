@@ -270,11 +270,19 @@ class CoreVolumeClient(
 
 /** Preserves the distinction between any edition, no edition and an explicitly unmarked edition. */
 private fun SpecimenVariant.toGrpcEdition(): GrpcMutationalEditionFilter? {
-    if (mark == null && markType == null) return null
+    if (mark == null && markType == null) {
+        return null
+    }
     val filter = GrpcMutationalEditionFilter.newBuilder()
     mark?.let(filter::setMark)
     markType?.let {
-        filter.setType(if (it == MutationMarkKind.MARK && mark == null) "NONE" else it.name)
+        filter.setType(
+            if (it == MutationMarkKind.MARK && mark == null) {
+                "NONE"
+            } else {
+                it.name
+            }
+        )
     }
     return filter.build()
 }

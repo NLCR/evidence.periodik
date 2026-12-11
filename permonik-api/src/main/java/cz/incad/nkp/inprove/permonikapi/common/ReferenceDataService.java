@@ -159,11 +159,15 @@ public class ReferenceDataService {
             @Nullable String mutationId,
             @Nullable String mutationMark,
             @Nullable String mutationMarkType) {
-        if (mutationId == null && mutationMark == null && mutationMarkType == null) return;
+        if (mutationId == null && mutationMark == null && mutationMarkType == null) {
+            return;
+        }
         var filters = new ArrayList<>(planningEditionFilters(mutationMark, mutationMarkType));
         filters.add(ACTIVE);
         filters.add(NUM_EXISTS_FIELD + ":true");
-        if (mutationId != null) filters.add(exact(MUTATION_ID_FIELD, mutationId));
+        if (mutationId != null) {
+            filters.add(exact(MUTATION_ID_FIELD, mutationId));
+        }
         query.set("matchingSpecimens", String.join(" AND ", filters));
         // The target core's filter cache is not invalidated when the source core is updated.
         query.addFilterQuery(
@@ -260,8 +264,12 @@ public class ReferenceDataService {
             throw new SolrServerException("Incomplete planning facets response");
         }
         var facets = response.getJsonFacetingResponse();
-        if (facets == null) throw new SolrServerException("Missing planning facets");
-        if (facets.getCount() == 0) return new PlanningFacets(List.of(), List.of());
+        if (facets == null) {
+            throw new SolrServerException("Missing planning facets");
+        }
+        if (facets.getCount() == 0) {
+            return new PlanningFacets(List.of(), List.of());
+        }
         return new PlanningFacets(
                 readMutationCounts(facets.getQueryFacet("mutations")),
                 readEditionCounts(facets.getQueryFacet("editions")));
@@ -293,7 +301,9 @@ public class ReferenceDataService {
 
     private static List<MutationCount> readMutationCounts(NestableJsonFacet mutations)
             throws SolrServerException {
-        if (mutations.getCount() == 0) return List.of();
+        if (mutations.getCount() == 0) {
+            return List.of();
+        }
         var counts = new ArrayList<MutationCount>();
         for (var bucket : mutations.getBucketBasedFacets("ids").getBuckets()) {
             var name =
@@ -308,19 +318,27 @@ public class ReferenceDataService {
 
     private static List<EditionCount> readEditionCounts(NestableJsonFacet editions)
             throws SolrServerException {
-        if (editions.getCount() == 0) return List.of();
+        if (editions.getCount() == 0) {
+            return List.of();
+        }
         var counts = new ArrayList<EditionCount>();
         for (String type : List.of("MARK", "NUMBER")) {
             var typeFacet = editions.getQueryFacet(type);
-            if (typeFacet.getCount() == 0) continue;
+            if (typeFacet.getCount() == 0) {
+                continue;
+            }
             for (var bucket : typeFacet.getBucketBasedFacets("marks").getBuckets()) {
                 String mark = bucket.getVal().toString();
-                if (!mark.isBlank()) counts.add(new EditionCount(type, mark, volumeCount(bucket)));
+                if (!mark.isBlank()) {
+                    counts.add(new EditionCount(type, mark, volumeCount(bucket)));
+                }
             }
         }
         for (String type : List.of(NO_MUTATIONAL_EDITION, "UNMARKED")) {
             var facet = editions.getQueryFacet(type);
-            if (facet.getCount() > 0) counts.add(new EditionCount(type, null, volumeCount(facet)));
+            if (facet.getCount() > 0) {
+                counts.add(new EditionCount(type, null, volumeCount(facet)));
+            }
         }
         return counts;
     }
@@ -363,7 +381,9 @@ public class ReferenceDataService {
     }
 
     private static long volumeCount(NestableJsonFacet facet) throws SolrServerException {
-        if (facet.getStatValue(VOLUME_COUNT) instanceof Number count) return count.longValue();
+        if (facet.getStatValue(VOLUME_COUNT) instanceof Number count) {
+            return count.longValue();
+        }
         throw new SolrServerException("Missing distinct volume count in planning facets");
     }
 
@@ -415,7 +435,9 @@ public class ReferenceDataService {
                                 .collect(Collectors.joining(" OR "))
                         + ")");
         query.addFilterQuery("-" + DELETED_FIELD + ":[* TO *]");
-        if (fields.length > 0) query.setFields(fields);
+        if (fields.length > 0) {
+            query.setFields(fields);
+        }
         query.setRows(ids.size());
         QueryResponse response = solrClient.query(VOLUME_CORE_NAME, query);
         List<Volume> beans = response.getBeans(Volume.class);

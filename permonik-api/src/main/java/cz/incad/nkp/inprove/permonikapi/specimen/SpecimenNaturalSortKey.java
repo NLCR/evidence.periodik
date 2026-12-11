@@ -5,15 +5,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Builds a deterministic, natural-sort friendly key for mixed alphanumeric issue identifiers
- * such as "1", "10", "1a", or "1-2".
+ * Builds a deterministic, natural-sort friendly key for mixed alphanumeric issue identifiers such
+ * as "1", "10", "1a", or "1-2".
  */
 public final class SpecimenNaturalSortKey {
 
     private static final Pattern DIGIT_RUN = Pattern.compile("\\d+");
 
-    private SpecimenNaturalSortKey() {
-    }
+    private SpecimenNaturalSortKey() {}
 
     public static String from(String value) {
         if (value == null) {
@@ -50,9 +49,9 @@ public final class SpecimenNaturalSortKey {
     private static void appendNumericToken(StringBuilder key, String digits) {
         String canonical = digits.replaceFirst("^0+(?!$)", "");
         key.append('N')
-            .append(String.format(Locale.ROOT, "%06d", canonical.length()))
-            .append(':')
-            .append(canonical)
-            .append(';');
+                .append(String.format(Locale.ROOT, "%06d", canonical.length()))
+                .append(':')
+                .append(canonical)
+                .append(';');
     }
 }

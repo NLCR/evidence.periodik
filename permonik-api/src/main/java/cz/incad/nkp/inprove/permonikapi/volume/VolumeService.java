@@ -260,11 +260,10 @@ public class VolumeService implements VolumeDefinition {
         List<SpecimenDTO> unnumberedSpecimensOutsideDateRange =
                 activeSpecimens.stream()
                         .filter(specimen -> !Boolean.TRUE.equals(specimen.getNumExists()))
-                        .filter(
-                                specimen ->
-                                        isOutsideDateRange(
-                                                specimen.getPublicationDate(),
-                                                editableVolumeWithSpecimensDTO.volume()))
+                        .filter(specimen ->
+                                isOutsideDateRange(
+                                        specimen.getPublicationDate(),
+                                        editableVolumeWithSpecimensDTO.volume()))
                         .toList();
         if (!unnumberedSpecimensOutsideDateRange.isEmpty()) {
             specimenService.deleteSpecimens(unnumberedSpecimensOutsideDateRange);
@@ -307,7 +306,7 @@ public class VolumeService implements VolumeDefinition {
         LocalDate dateTo = toUtcLocalDate(editableVolumeWithSpecimensDTO.volume().getDateTo());
         if (dateFrom == null || dateTo == null || dateFrom.isAfter(dateTo)) {
             throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
+                    HttpStatus.UNPROCESSABLE_CONTENT, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
         }
 
         List<SpecimenDTO> activeSpecimens =
@@ -319,27 +318,24 @@ public class VolumeService implements VolumeDefinition {
         boolean excludesActiveSpecimen =
                 Stream.concat(
                                 activeSpecimens.stream()
-                                        .filter(
-                                                specimen ->
-                                                        Boolean.TRUE.equals(specimen.getNumExists())
-                                                                && !payloadSpecimenIds.contains(
-                                                                        specimen.getId())),
+                                        .filter(specimen ->
+                                                Boolean.TRUE.equals(specimen.getNumExists())
+                                                        && !payloadSpecimenIds.contains(
+                                                                specimen.getId())),
                                 editableVolumeWithSpecimensDTO.specimens().stream()
-                                        .filter(
-                                                specimen ->
-                                                        Boolean.TRUE.equals(specimen.getNumExists())
-                                                                && specimen.getDeleted() == null))
+                                        .filter(specimen ->
+                                                Boolean.TRUE.equals(specimen.getNumExists())
+                                                        && specimen.getDeleted() == null))
                         .map(SpecimenDTO::getPublicationDate)
                         .map(this::toUtcLocalDate)
-                        .anyMatch(
-                                publicationDate ->
-                                        publicationDate == null
-                                                || publicationDate.isBefore(dateFrom)
-                                                || publicationDate.isAfter(dateTo));
+                        .anyMatch(publicationDate ->
+                                publicationDate == null
+                                        || publicationDate.isBefore(dateFrom)
+                                        || publicationDate.isAfter(dateTo));
 
         if (excludesActiveSpecimen) {
             throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
+                    HttpStatus.UNPROCESSABLE_CONTENT, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
         }
 
         return activeSpecimens;

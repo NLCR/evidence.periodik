@@ -28,17 +28,10 @@ runtime dependencies. Runtime dependencies are versionless; `protoc` and
 `protoc-gen-grpc-java` use the imported BOM's `protobuf-java.version` and
 `grpc-java.version` properties directly. No separately pinned gRPC BOM is needed.
 
-Verified against the official [Spring Boot 4.1 gRPC documentation](https://docs.spring.io/spring-boot/4.1/reference/io/grpc.html)
-and [Boot 4.1.1 BOM](https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-dependencies/4.1.1/spring-boot-dependencies-4.1.1.pom):
-Boot 4.1.1 manages Spring gRPC 1.1.1, gRPC Java 1.83.1 and protobuf 4.35.1.
-Dependency resolution and clean generation verified these versions with protobuf
-Gradle plugin 0.9.6.
-Do not select an older community starter or add a separate Spring gRPC BOM override.
-
-Core now includes `org.springframework.boot:spring-boot-starter-grpc-server` and
-export includes `org.springframework.boot:spring-boot-starter-grpc-client`, both
-resolved to 4.1.1 by existing Boot dependency management. Neither starter belongs
-in this contract-only library. `CoreExportGrpcService` implements
+Core uses `org.springframework.boot:spring-boot-starter-grpc-server` and export
+uses `org.springframework.boot:spring-boot-starter-grpc-client`. Boot manages
+both starters; do not add a separate Spring gRPC BOM override. Neither starter
+belongs in this contract-only library. `CoreExportGrpcService` implements
 `BatchGetVolumeContents`, `SearchReplacementVolumes`, `QueryPlanningVolumes`,
 `BatchGetPlanningSpecimens` and `QueryPlanningFacets`; other RPCs are denied by the global
 `CoreExportSecurityConfiguration` native Spring gRPC security chain, including for authenticated callers.

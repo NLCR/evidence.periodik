@@ -63,9 +63,9 @@ class TemplateGenerator {
                     .sortedWith(compareSpecimenOrder)
                     .map {
                         it.toTemplateItem(
-                            plans[it.id],
-                            unresolved[it.id].orEmpty(),
-                            replacementSourceById,
+                            plan = plans[it.id],
+                            unresolved = unresolved[it.id].orEmpty(),
+                            sourceById = replacementSourceById,
                             sourceSpecimensByVolume,
                         )
                     },

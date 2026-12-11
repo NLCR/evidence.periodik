@@ -82,6 +82,8 @@ export const SpecimensOverviewSchema = z.object({
   publicationDayMax: z.string().nullable(),
   count: z.number(),
   owners: z.string().array(),
+  sortToken: z.uuid().optional(),
+  nextOffset: z.number().int().positive().optional(),
 })
 
 export enum SpecimenStateEnum {

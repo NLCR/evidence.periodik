@@ -8,5 +8,4 @@ public class PermonikApiApplication {
     public static void main(String[] args) {
         SpringApplication.run(PermonikApiApplication.class, args);
     }
-
 }

@@ -8,8 +8,7 @@ public final class LanguageResolver {
     private static final Set<String> SUPPORTED_LANGUAGES = Set.of("cs", "sk", "en");
     public static final String DEFAULT_LANGUAGE = "cs";
 
-    private LanguageResolver() {
-    }
+    private LanguageResolver() {}
 
     public static String resolve(String acceptLanguageHeader) {
         if (acceptLanguageHeader != null && !acceptLanguageHeader.isBlank()) {

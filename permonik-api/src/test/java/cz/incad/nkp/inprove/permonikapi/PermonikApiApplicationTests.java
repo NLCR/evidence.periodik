@@ -4,8 +4,6 @@ import org.junit.jupiter.api.Test;
 
 class PermonikApiApplicationTests extends AbstractSolrIntegrationTest {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {}
 }

@@ -65,7 +65,9 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
                             ? nonBlank(request.getMutationId(), "mutation ID")
                             : null;
             var edition = request.getMutationalEdition();
-            if (request.hasMutationalEdition()) validateEditionFilter(edition);
+            if (request.hasMutationalEdition()) {
+                validateEditionFilter(edition);
+            }
             var primary = references.getVolumesByIds(List.of(request.getPrimaryVolumeId()));
             if (primary.isEmpty()) {
                 throw Status.NOT_FOUND
@@ -185,8 +187,9 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
             specimens.forEachPlanningSpecimen(
                     ids,
                     specimen -> {
-                        if (Context.current().isCancelled())
+                        if (Context.current().isCancelled()) {
                             throw Status.CANCELLED.asRuntimeException();
+                        }
                         var message = toPlanningSpecimen(specimen);
                         if (!requested.contains(message.getVolumeId())) {
                             throw Status.DATA_LOSS
@@ -301,7 +304,9 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
                     GrpcPlanningEditionCount.newBuilder()
                             .setType(edition.type())
                             .setCount(edition.count());
-            if (edition.mark() != null) bucket.setMark(edition.mark());
+            if (edition.mark() != null) {
+                bucket.setMark(edition.mark());
+            }
             response.addMutationalEditions(bucket);
         }
         return response.build();
@@ -320,7 +325,9 @@ public class CoreExportGrpcService extends CoreExportServiceGrpc.CoreExportServi
         String mutationId =
                 request.hasMutationId() ? nonBlank(request.getMutationId(), "mutation ID") : null;
         var edition = request.getMutationalEdition();
-        if (request.hasMutationalEdition()) validateEditionFilter(edition);
+        if (request.hasMutationalEdition()) {
+            validateEditionFilter(edition);
+        }
         return new ReferenceDataService.PlanningFilters(
                 request.getMetaTitleId(),
                 yearFrom,

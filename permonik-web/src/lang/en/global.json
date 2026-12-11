@@ -261,6 +261,13 @@
   },
   "specimens_overview": {
     "meta_title_not_found": "This meta title was not found",
+    "sort_expired": "The sorted results have expired. Reload the table.",
+    "sort_label": "Sort order",
+    "sort_default": "Default: by publication date",
+    "sort_clear": "Clear sorting",
+    "sort_ascending": "ascending",
+    "sort_descending": "descending",
+    "sort_too_many": "Too many issues to sort. Narrow the results using the filters.",
     "specimens_not_found": "No results can be displayed for the given search. Please adjust your search parameters",
     "switch_to_table": "Switch to table",
     "date": "Date",

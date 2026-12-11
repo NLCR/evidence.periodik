@@ -7,23 +7,16 @@ import cz.incad.nkp.inprove.permonikapi.volume.dto.EditableVolumeWithSpecimensDT
 import cz.incad.nkp.inprove.permonikapi.volume.dto.VolumePeriodicityDTO;
 import cz.incad.nkp.inprove.permonikapi.volume.enums.AttachmentsSortEnum;
 import cz.incad.nkp.inprove.permonikapi.volume.model.VolumeDTO;
-
 import java.util.Date;
 import java.util.List;
 
-/**
- * Shared builder for Volume/Specimen DTO payloads used in integration tests.
- */
+/** Shared builder for Volume/Specimen DTO payloads used in integration tests. */
 public final class VolumeSpecimenDtoFactory {
 
-    private VolumeSpecimenDtoFactory() {
-    }
+    private VolumeSpecimenDtoFactory() {}
 
     public static EditableVolumeWithSpecimensDTO editableVolume(
-        String volumeId,
-        String barCode,
-        List<SpecimenDTO> specimens
-    ) {
+            String volumeId, String barCode, List<SpecimenDTO> specimens) {
         return new EditableVolumeWithSpecimensDTO(volumeDto(volumeId, barCode), specimens);
     }
 
@@ -37,18 +30,15 @@ public final class VolumeSpecimenDtoFactory {
         volume.setMutationId(SolrFixtureFactory.ReferenceData.MUTATION_ID);
         volume.setOwnerId(SolrFixtureFactory.ReferenceData.OWNER_ID);
         volume.setPeriodicity(
-            List.of(
-                new VolumePeriodicityDTO(
-                    "MONDAY",
-                    true,
-                    SolrFixtureFactory.ReferenceData.EDITION_ID,
-                    8,
-                    "Morning",
-                    "",
-                    false
-                )
-            )
-        );
+                List.of(
+                        new VolumePeriodicityDTO(
+                                "MONDAY",
+                                true,
+                                SolrFixtureFactory.ReferenceData.EDITION_ID,
+                                8,
+                                "Morning",
+                                "",
+                                false)));
         volume.setFirstNumber(1);
         volume.setLastNumber(1);
         volume.setAttachmentsSort(AttachmentsSortEnum.NONE);

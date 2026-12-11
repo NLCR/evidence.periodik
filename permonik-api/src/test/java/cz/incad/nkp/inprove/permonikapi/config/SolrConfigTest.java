@@ -65,16 +65,13 @@ class SolrConfigTest {
                             "solr.host=http://127.0.0.1:" + server.getAddress().getPort() + "/solr",
                             "solr.username=" + username,
                             "solr.password=" + password)
-                    .run(
-                            context -> {
-                                assertThat(context).hasNotFailed();
-                                SolrClient client = context.getBean(SolrClient.class);
-                                assertThat(
-                                                client.query("volume", new SolrQuery("*:*"))
-                                                        .getResults())
-                                        .isEmpty();
-                                assertThat(client.commit("volume").getStatus()).isZero();
-                            });
+                    .run(context -> {
+                        assertThat(context).hasNotFailed();
+                        SolrClient client = context.getBean(SolrClient.class);
+                        assertThat(client.query("volume", new SolrQuery("*:*")).getResults())
+                                .isEmpty();
+                        assertThat(client.commit("volume").getStatus()).isZero();
+                    });
         } finally {
             server.stop(0);
         }

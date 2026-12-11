@@ -262,6 +262,13 @@
   },
   "specimens_overview": {
     "meta_title_not_found": "Tento metatitul nebol nájdený",
+    "sort_expired": "Platnosť zoradenia vypršala. Načítajte tabuľku znova.",
+    "sort_label": "Zoradenie",
+    "sort_default": "Predvolené: podľa dátumu vydania",
+    "sort_clear": "Zrušiť zoradenie",
+    "sort_ascending": "vzostupne",
+    "sort_descending": "zostupne",
+    "sort_too_many": "Na zoradenie sa našlo príliš veľa čísel. Zúžte výber pomocou filtrov.",
     "specimens_not_found": "Pre zadané vyhľadávanie nie sú k dispozícii žiadne výsledky. Prosím, upravte parametre vyhľadávania",
     "switch_to_table": "Prepnúť na tabuľku",
     "date": "Dátum",

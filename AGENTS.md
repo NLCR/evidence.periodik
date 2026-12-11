@@ -19,22 +19,23 @@ PerMonik is a tool for comparing copies of regional newspaper mutations, part of
 
 ## Architecture
 
-- `permonik-api/` - Spring Boot 4.1 REST API (Java 25, virtual threads enabled)
+- `permonik-api/` - Spring Boot 4.2 REST API (Java 25, virtual threads enabled)
 - `permonik-core-contract/` - internal core/export protobuf schema and generated Java gRPC stubs; see its README for the RPC allowlist, authentication, semantics and source-data gaps
 - `BatchGetVolumeContents` uses native server streaming with one metadata/specimen record per message and per-message size limits. Standard gRPC `onCompleted`/`onError` signal completion; there is no application-level completion marker or custom send scheduler. Export accepts results only after successful RPC termination and cancels invalid streams. Core and export must be deployed together when this contract changes.
 - `SearchReplacementVolumes`, `QueryPlanningVolumes` and `BatchGetPlanningSpecimens` also use native server streaming. Planning uses narrow Solr field lists and distinct `GrpcPlanningVolume` / `GrpcPlanningSpecimen` messages; export calculates one batch at a time with the same fill-index calculation used for full snapshots. Solr cursor pages stay internal to core. Export drains each stream successfully before using its results. Do not use the narrow planning projection for template generation or persistence.
-- `permonik-export-api/` - Spring Boot 4.1 export and integration API (Kotlin, PostgreSQL, Liquibase)
+- `permonik-export-api/` - Spring Boot 4.2 export and integration API (Kotlin, PostgreSQL, Liquibase)
 - `permonik-identity-gateway/` - Spring identity gateway/BFF (PostgreSQL users, Redis sessions, SAML, internal JWT)
 - `permonik-web/` - React 19 + TypeScript frontend (Vite, MUI, Zustand, TanStack Query)
-- `permonik-database/` - Solr 9.10 core configurations (`volume`, `specimen`, `edition`, `mutation`, `owner`, `metatitle`, `user`)
+- `permonik-database/` - Solr 10.1 core configurations (`volume`, `specimen`, `edition`, `mutation`, `owner`, `metatitle`, `user`)
 
 Core API pattern:
-- Controller -> Service -> Solr (`HttpSolrClient`)
+- Controller -> Service -> Solr (`HttpJdkSolrClient`)
 - MapStruct for DTO mapping
 - Lombok for boilerplate
 - Domain models use `@Field` annotations mapped to constants in `*Definition` classes
 - Current Solr `managed-schema.xml` files are authoritative for stored-field nullability, not unannotated Java beans or speculative historical sparsity. Required fields stay non-null in validated Kotlin snapshots; missing required source/wire fields fail explicitly, never default to zero/false. Assess query projections and joins separately; a required JSON field does not guarantee its nested members.
 - Core mutable Solr beans declare required fields with Jakarta `@NotNull` and optional raw fields with JSpecify `@Nullable`. `StoredDocument` validation includes server-owned creation audit; default form validation must not require audit before `prePersist()`. These annotations describe constraints, not automatic validation of every Solr read/write. Keep boxed required scalars so missing data is detectable; do not replace absence with primitive defaults. Existing REST normalization of optional text/list values is separate from raw stored nullability.
+- The metatitle overview uses server-side multi-column sorting before paging complete grouped rows. Use Solr's stored sort keys for semantic ordering; UUIDs are for cursor traversal and fetching only. Library columns sort by the lowest barcode shown in a cell in either direction, with empty cells always last.
 
 Frontend pattern:
 - pages in `src/pages/`
@@ -79,6 +80,9 @@ Export API:
 - In Kotlin modules, apply `org.jetbrains.kotlin.kapt` and declare the Spring Boot configuration processor with `kapt`; `annotationProcessor` processes Java sources only. Keep the kapt plugin version aligned with the other Kotlin plugins in the root build. Java modules use `annotationProcessor`.
 - When changing configuration processing, verify that `spring-configuration-metadata.json` is generated for custom properties, not just that compilation succeeds.
 - Keep explicit Gradle plugin and dependency versions in the root `build.gradle`; subprojects must consume the shared versions instead of declaring their own.
+- Align the Kotlin JVM, Spring and kapt plugins with the Kotlin version managed by the Spring Boot BOM. Keep Detekt's supported compiler version isolated to its `detekt` configuration; do not apply it to application dependencies.
+- All five backend modules have Gradle-generated `gradle.lockfile` files. After changing dependencies, run `./gradlew --no-configuration-cache resolveAndLockAll --write-locks` and commit all changed locks alongside the version changes. Use this root task to cover tests, tooling and Jib's `productionRuntimeClasspath`; do not use partial tasks, automatic IDE sync or manual edits to regenerate locks.
+- Java formatting uses Spotless and Google Java Format in AOSP style for all handwritten Java. Use `./gradlew :permonik-api:spotlessApply` to format it; do not format generated sources.
 - Treat IDE deprecation, nullability, visibility and unresolved-configuration warnings as defects. Fix their cause rather than suppressing them or adding unsafe assertions.
 - In Java modules, prefer Java records for immutable DTOs and configuration values when they need no mutable lifecycle. In Kotlin modules, write configuration properties in Kotlin with constructor `val` properties and `init` validation, not Java records.
 - Do not use generated `data class`/record `toString()` for secrets unless explicitly redacted; a regular Kotlin configuration class avoids generating secret-bearing methods.
@@ -105,6 +109,7 @@ Permissions:
 
 Backend:
 ```bash
+./gradlew build
 ./gradlew :permonik-api:build
 ./gradlew :permonik-api:bootRun
 ./gradlew :permonik-api:test
@@ -129,7 +134,6 @@ yarn build-public
 yarn lint
 yarn lint-fix
 yarn format
-yarn test
 ```
 
 Docker:
@@ -148,7 +152,7 @@ Local Docker development:
 - all Spring services run Gradle `bootRun` from the shared Java 25 development image in `infra/development/backend.Dockerfile`
 - source changes are synchronized into the container, compiled with the affected module's `classes` task, and applied by Spring DevTools through `.reloadtrigger`
 - `initial_sync` intentionally reconciles host sources with reused containers before watch begins; do not remove it unless `docker compose watch --no-up` is no longer supported
-- Gradle configuration changes use `sync+restart`; development Dockerfile changes require `up --build --watch`
+- Gradle configuration and dependency lockfile changes use `sync+restart`; development Dockerfile changes require `up --build --watch`
 - each Spring service has a separate Gradle cache volume to avoid concurrent cache contention
 - the admin frontend runs through Vite in a Node 24 Alpine development container from `infra/development/frontend.Dockerfile`; the public frontend is not started locally
 - frontend files are synchronized for Vite HMR, while changes to `package.json`, `yarn.lock` or `.yarnrc.yml` rebuild the frontend image

@@ -16,6 +16,7 @@ import cz.incad.nkp.inprove.permonikapi.config.security.InternalJwtAuthenticatio
 import cz.incad.nkp.inprove.permonikapi.config.security.OwnerAuthorizationService;
 import cz.incad.nkp.inprove.permonikapi.config.security.auth.PermSecurityConfiguration;
 import cz.incad.nkp.inprove.permonikapi.specimen.SpecimenService;
+import cz.incad.nkp.inprove.permonikapi.specimen.SpecimenTableSorting;
 import cz.incad.nkp.inprove.permonikapi.specimen.model.Specimen;
 import cz.incad.nkp.inprove.permonikapi.specimen.model.SpecimenMapper;
 import cz.incad.nkp.inprove.permonikapi.volume.mapper.PeriodicityMapper;
@@ -122,74 +123,59 @@ class CoreVolumeGrpcIntegrationTest {
         second.setDateFrom(Date.from(Instant.parse("1960-06-01T23:30:00.123Z")));
         second.setCreated(Date.from(Instant.ofEpochMilli(-1)));
         when(solr.query(eq("volume"), any(SolrQuery.class)))
-                .thenAnswer(
-                        invocation -> {
-                            SolrQuery query = invocation.getArgument(1);
-                            assertNull(query.getFields());
-                            assertTrue(
-                                    Arrays.asList(query.getFilterQueries())
-                                            .contains("-deleted:[* TO *]"));
-                            assertTrue(
-                                    query.getFilterQueries()[0].contains(
-                                            "\"" + ClientUtils.escapeQueryChars(FIRST) + "\""));
-                            assertNotNull(Context.current().getDeadline());
-                            return response(Volume.class, List.of(second, first), 2, null);
-                        });
+                .thenAnswer(invocation -> {
+                    SolrQuery query = invocation.getArgument(1);
+                    assertNull(query.getFields());
+                    assertTrue(
+                            Arrays.asList(query.getFilterQueries()).contains("-deleted:[* TO *]"));
+                    assertTrue(
+                            query.getFilterQueries()[0].contains(
+                                    "\"" + ClientUtils.escapeQueryChars(FIRST) + "\""));
+                    assertNotNull(Context.current().getDeadline());
+                    return response(Volume.class, List.of(second, first), 2, null);
+                });
         stored =
                 IntStream.range(0, 1001)
-                        .mapToObj(
-                                index -> {
-                                    Specimen specimen =
-                                            specimen(
-                                                    "s%04d".formatted(index),
-                                                    index == 1000 ? second : first);
-                                    specimen.setNumExists(index > 1);
-                                    specimen.setNote(
-                                            index == 0
-                                                    ? "Two identical copies bound together"
-                                                    : index == 1 ? "" : null);
-                                    specimen.setNumMissing(index == 2);
-                                    specimen.setPagesCount(index == 1 ? 0 : 10);
-                                    specimen.setMissingPages(List.of(0, 2, 2));
-                                    specimen.setDamagedPages(List.of(-1, 3));
-                                    specimen.setDamageTypes(
-                                            index == 0 || index == 1000
-                                                    ? List.of("PP", "ChCC", "legacy-code", "PP")
-                                                    : List.of());
-                                    specimen.setPublicationDate(
-                                            Date.from(Instant.parse("1960-06-01T23:30:00.123Z")));
-                                    return specimen;
-                                })
+                        .mapToObj(index -> {
+                            Specimen specimen =
+                                    specimen(
+                                            "s%04d".formatted(index),
+                                            index == 1000 ? second : first);
+                            specimen.setNumExists(index > 1);
+                            specimen.setNote(
+                                    index == 0
+                                            ? "Two identical copies bound together"
+                                            : index == 1 ? "" : null);
+                            specimen.setNumMissing(index == 2);
+                            specimen.setPagesCount(index == 1 ? 0 : 10);
+                            specimen.setMissingPages(List.of(0, 2, 2));
+                            specimen.setDamagedPages(List.of(-1, 3));
+                            specimen.setDamageTypes(
+                                    index == 0 || index == 1000
+                                            ? List.of("PP", "ChCC", "legacy-code", "PP")
+                                            : List.of());
+                            specimen.setPublicationDate(
+                                    Date.from(Instant.parse("1960-06-01T23:30:00.123Z")));
+                            return specimen;
+                        })
                         .toList();
         when(solr.query(eq("specimen"), any(SolrQuery.class)))
-                .thenAnswer(
-                        invocation -> {
-                            SolrQuery query = invocation.getArgument(1);
-                            assertNull(query.getFields());
-                            assertTrue(
-                                    Arrays.asList(query.getFilterQueries())
-                                            .contains("-deleted:[* TO *]"));
-                            assertFalse(
-                                    Arrays.toString(query.getFilterQueries())
-                                            .contains("num_exists"));
-                            assertEquals("id asc", query.get("sort"));
-                            return switch (query.get("cursorMark")) {
-                                case "*" ->
-                                        response(
-                                                Specimen.class,
-                                                stored.subList(0, 1000),
-                                                1001,
-                                                "page2");
-                                case "page2" ->
-                                        response(
-                                                Specimen.class,
-                                                stored.subList(1000, 1001),
-                                                1001,
-                                                "end");
-                                case "end" -> response(Specimen.class, List.of(), 1001, "end");
-                                default -> throw new AssertionError("Unexpected cursor");
-                            };
-                        });
+                .thenAnswer(invocation -> {
+                    SolrQuery query = invocation.getArgument(1);
+                    assertNull(query.getFields());
+                    assertTrue(
+                            Arrays.asList(query.getFilterQueries()).contains("-deleted:[* TO *]"));
+                    assertFalse(Arrays.toString(query.getFilterQueries()).contains("num_exists"));
+                    assertEquals("id asc", query.get("sort"));
+                    return switch (query.get("cursorMark")) {
+                        case "*" ->
+                                response(Specimen.class, stored.subList(0, 1000), 1001, "page2");
+                        case "page2" ->
+                                response(Specimen.class, stored.subList(1000, 1001), 1001, "end");
+                        case "end" -> response(Specimen.class, List.of(), 1001, "end");
+                        default -> throw new AssertionError("Unexpected cursor");
+                    };
+                });
     }
 
     /**
@@ -635,29 +621,27 @@ class CoreVolumeGrpcIntegrationTest {
                         "spring.grpc.client.inprocess.enabled=false",
                         "spring.grpc.client.channel.core.target=" + target,
                         "spring.grpc.client.channel.core.ssl.enabled=false")
-                .run(
-                        context -> {
-                            var channel =
-                                    context.getBean(GrpcChannelFactory.class).createChannel("core");
-                            var plain =
-                                    CoreExportServiceGrpc.newBlockingStub(channel)
-                                            .withDeadlineAfter(2, TimeUnit.SECONDS);
-                            var request =
-                                    BatchGetVolumeContentsRequest.newBuilder()
-                                            .addVolumeIds(FIRST)
-                                            .addVolumeIds(SECOND)
-                                            .build();
-                            assertStatus(
-                                    Status.Code.UNAUTHENTICATED,
-                                    () -> plain.batchGetVolumeContents(request));
-                            assertEquals(
-                                    1000,
-                                    context.getBean(CoreVolumeClient.class)
-                                            .batchGetVolumeContents(List.of(FIRST, SECOND))
-                                            .getFirst()
-                                            .getSpecimens()
-                                            .size());
-                        });
+                .run(context -> {
+                    var channel = context.getBean(GrpcChannelFactory.class).createChannel("core");
+                    var plain =
+                            CoreExportServiceGrpc.newBlockingStub(channel)
+                                    .withDeadlineAfter(2, TimeUnit.SECONDS);
+                    var request =
+                            BatchGetVolumeContentsRequest.newBuilder()
+                                    .addVolumeIds(FIRST)
+                                    .addVolumeIds(SECOND)
+                                    .build();
+                    assertStatus(
+                            Status.Code.UNAUTHENTICATED,
+                            () -> plain.batchGetVolumeContents(request));
+                    assertEquals(
+                            1000,
+                            context.getBean(CoreVolumeClient.class)
+                                    .batchGetVolumeContents(List.of(FIRST, SECOND))
+                                    .getFirst()
+                                    .getSpecimens()
+                                    .size());
+                });
     }
 
     /**
@@ -1065,17 +1049,16 @@ class CoreVolumeGrpcIntegrationTest {
     private static List<GrpcVolumeContents> collectContents(
             Iterator<BatchGetVolumeContentsResponse> stream) {
         var contents = new LinkedHashMap<String, GrpcVolumeContents.Builder>();
-        stream.forEachRemaining(
-                frame -> {
-                    if (frame.hasVolume()) {
-                        contents.put(
-                                frame.getVolume().getId(),
-                                GrpcVolumeContents.newBuilder().setVolume(frame.getVolume()));
-                    } else {
-                        contents.get(frame.getSpecimen().getVolumeId())
-                                .addSpecimens(frame.getSpecimen().getSpecimen());
-                    }
-                });
+        stream.forEachRemaining(frame -> {
+            if (frame.hasVolume()) {
+                contents.put(
+                        frame.getVolume().getId(),
+                        GrpcVolumeContents.newBuilder().setVolume(frame.getVolume()));
+            } else {
+                contents.get(frame.getSpecimen().getVolumeId())
+                        .addSpecimens(frame.getSpecimen().getSpecimen());
+            }
+        });
         return contents.values().stream().map(GrpcVolumeContents.Builder::build).toList();
     }
 
@@ -1143,7 +1126,8 @@ class CoreVolumeGrpcIntegrationTest {
                     mock(SpecimenMapper.class),
                     mapper,
                     references,
-                    mock(OwnerAuthorizationService.class));
+                    mock(OwnerAuthorizationService.class),
+                    mock(SpecimenTableSorting.class));
         }
 
         /** Uses the same Jackson generation as production for stored periodicity parsing. */

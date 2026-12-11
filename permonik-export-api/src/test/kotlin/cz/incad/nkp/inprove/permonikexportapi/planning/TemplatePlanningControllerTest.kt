@@ -64,7 +64,13 @@ class TemplatePlanningControllerTest {
     fun returnsFacetItemsWithSeparateCounts() {
         val core = mock(CoreVolumeClient::class.java)
         val noEdition = MutationalEditionFilter(type = PlanningEditionType.NONE)
-        val query = TemplatePlanningQuery("title", 1900, 2000, mutationalEdition = noEdition)
+        val query =
+            TemplatePlanningQuery(
+                metaTitleId = "title",
+                yearFrom = 1900,
+                yearTo = 2000,
+                mutationalEdition = noEdition,
+            )
         doReturn(
                 PlanningFacets(
                     mutations =
@@ -79,9 +85,15 @@ class TemplatePlanningControllerTest {
                         ),
                     mutationalEditions =
                         listOf(
-                            PlanningFacet(MutationalEditionFilter("***", PlanningEditionType.MARK), 1),
+                            PlanningFacet(
+                                MutationalEditionFilter("***", PlanningEditionType.MARK),
+                                1,
+                            ),
                             PlanningFacet(noEdition, 2),
-                            PlanningFacet(MutationalEditionFilter(type = PlanningEditionType.UNMARKED), 3),
+                            PlanningFacet(
+                                MutationalEditionFilter(type = PlanningEditionType.UNMARKED),
+                                3,
+                            ),
                         ),
                 )
             )

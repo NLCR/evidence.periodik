@@ -74,10 +74,10 @@ class VolumeCalculationService(private val core: CoreVolumeClient) {
         return evaluations.map { evaluation ->
             val existing = byId.getValue(evaluation.volumeId).specimens.filter { it.numExists }
             VolumeCandidate(
-                storedById.getValue(evaluation.volumeId),
+                volume = storedById.getValue(evaluation.volumeId),
                 evaluation,
-                existing.count(rules.variant::includes),
-                existing.size,
+                matchingSpecimens = existing.count(rules.variant::includes),
+                existingSpecimens = existing.size,
             )
         }
     }

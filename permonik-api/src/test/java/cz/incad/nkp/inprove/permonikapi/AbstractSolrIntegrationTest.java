@@ -81,17 +81,16 @@ public abstract class AbstractSolrIntegrationTest {
         try (var zos = new ZipOutputStream(Files.newOutputStream(zipFile));
                 var paths = Files.walk(confDir)) {
             paths.filter(p -> !Files.isDirectory(p))
-                    .forEach(
-                            file -> {
-                                String entryName = confDir.relativize(file).toString();
-                                try {
-                                    zos.putNextEntry(new ZipEntry(entryName));
-                                    Files.copy(file, zos);
-                                    zos.closeEntry();
-                                } catch (IOException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            });
+                    .forEach(file -> {
+                        String entryName = confDir.relativize(file).toString();
+                        try {
+                            zos.putNextEntry(new ZipEntry(entryName));
+                            Files.copy(file, zos);
+                            zos.closeEntry();
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
         }
         return zipFile;
     }

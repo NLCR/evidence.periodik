@@ -83,18 +83,16 @@ public class MetaTitleService implements MetaTitleDefinition {
         List<MetaTitle> metaTitles =
                 CurrentIdentity.get() != null ? getMetaTitles() : getAllPublicMetaTitles();
         return metaTitles.stream()
-                .map(
-                        metaTitle -> {
-                            try {
-                                return new MetaTitleOverviewDTO(
-                                        metaTitle.getId(),
-                                        metaTitle.getName(),
-                                        specimenService.getStatsForMetaTitleOverview(
-                                                metaTitle.getId()));
-                            } catch (SolrServerException | IOException e) {
-                                throw new RuntimeException(e);
-                            }
-                        })
+                .map(metaTitle -> {
+                    try {
+                        return new MetaTitleOverviewDTO(
+                                metaTitle.getId(),
+                                metaTitle.getName(),
+                                specimenService.getStatsForMetaTitleOverview(metaTitle.getId()));
+                    } catch (SolrServerException | IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                })
                 .toList();
     }
 

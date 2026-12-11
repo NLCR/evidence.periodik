@@ -35,15 +35,21 @@ class ReplacementProjectionCalculatorTest {
         val candidates =
             calculator.evaluateCandidates(
                 primary,
-                emptyList(),
-                listOf(split, mixed),
-                missingSpecimenOnly,
+                selectedSources = emptyList(),
+                candidates = listOf(split, mixed),
+                issues = missingSpecimenOnly,
                 rules,
             )
         assertEquals(listOf("mixed"), candidates.map { it.volumeId })
         assertEquals(100999, candidates.single().dependentFillIndex)
 
-        val result = calculator.combine(primary, listOf(mixed), missingSpecimenOnly, rules)
+        val result =
+            calculator.combine(
+                primary,
+                sources = listOf(mixed),
+                issues = missingSpecimenOnly,
+                rules,
+            )
         assertEquals(1, result.requiredUnits)
         assertEquals(0, result.remainingUnits)
         assertEquals(

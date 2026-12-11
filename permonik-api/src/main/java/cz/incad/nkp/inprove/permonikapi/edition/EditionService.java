@@ -1,11 +1,14 @@
 package cz.incad.nkp.inprove.permonikapi.edition;
 
+import static cz.incad.nkp.inprove.permonikapi.audit.AuditableDefinition.DELETED_FIELD;
 
 import cz.incad.nkp.inprove.permonikapi.common.DenormalizationService;
 import cz.incad.nkp.inprove.permonikapi.edition.model.Edition;
 import cz.incad.nkp.inprove.permonikapi.edition.model.EditionDTO;
 import cz.incad.nkp.inprove.permonikapi.edition.model.EditionDefinition;
 import cz.incad.nkp.inprove.permonikapi.edition.model.EditionMapper;
+import java.io.IOException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.SolrServerException;
@@ -15,11 +18,6 @@ import org.apache.solr.client.solrj.util.ClientUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.io.IOException;
-import java.util.List;
-
-import static cz.incad.nkp.inprove.permonikapi.audit.AuditableDefinition.DELETED_FIELD;
 
 @Service
 @RequiredArgsConstructor
@@ -50,7 +48,8 @@ public class EditionService implements EditionDefinition {
         };
     }
 
-    public void updateEdition(String editionId, EditionDTO edition) throws SolrServerException, IOException {
+    public void updateEdition(String editionId, EditionDTO edition)
+            throws SolrServerException, IOException {
         SolrQuery solrQuery = new SolrQuery("*:*");
         solrQuery.addFilterQuery(ID_FIELD + ":\"" + ClientUtils.escapeQueryChars(editionId) + "\"");
         solrQuery.setRows(1);
@@ -74,20 +73,34 @@ public class EditionService implements EditionDefinition {
             solrClient.addBean(EDITION_CORE_NAME, editionMapper.toModel(edition));
             solrClient.commit(EDITION_CORE_NAME);
 
-            denormalizationService.updateEditionInSpecimens(editionId, edition.getName().cs(), edition.getName().sk(), edition.getName().en());
+            denormalizationService.updateEditionInSpecimens(
+                    editionId,
+                    edition.getName().cs(),
+                    edition.getName().sk(),
+                    edition.getName().en());
 
             logger.info("Edition {} successfully updated", edition.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to update edition", e);
         }
-
-
     }
 
     public void createEdition(EditionDTO edition) throws SolrServerException, IOException {
         SolrQuery solrQuery = new SolrQuery("*:*");
         solrQuery.addFilterQuery("-" + DELETED_FIELD + ":[* TO *]");
-        solrQuery.addFilterQuery(NAME_CS_SEARCH_FIELD + ":\"" + ClientUtils.escapeQueryChars(edition.getName().cs()) + "\" OR " + NAME_SK_SEARCH_FIELD + ":\"" + ClientUtils.escapeQueryChars(edition.getName().sk()) + "\" OR " + NAME_EN_SEARCH_FIELD + ":\"" + ClientUtils.escapeQueryChars(edition.getName().en()) + "\"");
+        solrQuery.addFilterQuery(
+                NAME_CS_SEARCH_FIELD
+                        + ":\""
+                        + ClientUtils.escapeQueryChars(edition.getName().cs())
+                        + "\" OR "
+                        + NAME_SK_SEARCH_FIELD
+                        + ":\""
+                        + ClientUtils.escapeQueryChars(edition.getName().sk())
+                        + "\" OR "
+                        + NAME_EN_SEARCH_FIELD
+                        + ":\""
+                        + ClientUtils.escapeQueryChars(edition.getName().en())
+                        + "\"");
         solrQuery.setRows(1);
 
         QueryResponse response = solrClient.query(EDITION_CORE_NAME, solrQuery);
@@ -107,7 +120,5 @@ public class EditionService implements EditionDefinition {
         } catch (Exception e) {
             throw new RuntimeException("Failed to create edition", e);
         }
-
     }
-
 }

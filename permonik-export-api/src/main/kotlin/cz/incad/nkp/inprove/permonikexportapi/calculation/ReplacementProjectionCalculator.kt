@@ -19,7 +19,9 @@ class ReplacementProjectionCalculator(
         val selected =
             if (rules.variant.isRestricted) {
                 primary.copy(specimens = primary.specimens.filter(rules.variant::includes))
-            } else primary
+            } else {
+                primary
+            }
         val primaryFillIndex = fillIndexCalculator.calculate(selected, issues)
         val warnings = primaryFillIndex.warnings.toMutableList()
         val requiredUnits = requirements(selected, issues).size

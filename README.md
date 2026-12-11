@@ -117,6 +117,16 @@ Stack se ukončí příkazem:
 docker compose down
 ```
 
+## Backendové závislosti
+
+Po změně verzí backendových závislostí přegenerujte lockfily všech modulů najednou:
+
+```bash
+./gradlew --no-configuration-cache resolveAndLockAll --write-locks
+```
+
+Změněné soubory `gradle.lockfile` patří do stejného commitu jako změny verzí. Nepřepisujte je ručně ani dílčím příkazem typu `test --write-locks`: ten nepokryje všechny konfigurace včetně produkčního classpath pro Jib.
+
 ## Deployment image
 
 Lokální development image není určený k nasazení. Deployment image používají Java 25 Distroless runtime a vytvářejí se přes Jib:

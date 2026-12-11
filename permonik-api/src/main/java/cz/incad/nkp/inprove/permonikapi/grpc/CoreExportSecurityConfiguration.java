@@ -28,41 +28,37 @@ public class CoreExportSecurityConfiguration {
             GrpcSecurity grpc, CoreExportGrpcProperties properties) throws Exception {
         byte[] expected = properties.token().getBytes(StandardCharsets.US_ASCII);
         var bearer = new BearerTokenAuthenticationExtractor();
-        grpc.authenticationExtractor(
-                (headers, attributes, method) -> {
-                    try {
-                        return bearer.extract(headers, attributes, method);
-                    } catch (IllegalArgumentException exception) {
-                        throw new BadCredentialsException("Invalid service credential", exception);
-                    }
-                });
-        grpc.authenticationManager(
-                authentication -> {
-                    if (!(authentication instanceof BearerTokenAuthenticationToken token)
-                            || !MessageDigest.isEqual(
-                                    expected,
-                                    token.getToken().getBytes(StandardCharsets.US_ASCII))) {
-                        throw new BadCredentialsException("Service credential required");
-                    }
-                    return UsernamePasswordAuthenticationToken.authenticated(
-                            "core-export", null, List.of());
-                });
-        grpc.authorizeRequests(
-                requests ->
-                        requests.methods(
-                                        CoreExportServiceGrpc.getBatchGetVolumeContentsMethod()
-                                                .getFullMethodName(),
-                                        CoreExportServiceGrpc.getSearchReplacementVolumesMethod()
-                                                .getFullMethodName(),
-                                        CoreExportServiceGrpc.getQueryPlanningVolumesMethod()
-                                                .getFullMethodName(),
-                                        CoreExportServiceGrpc.getBatchGetPlanningSpecimensMethod()
-                                                .getFullMethodName(),
-                                        CoreExportServiceGrpc.getQueryPlanningFacetsMethod()
-                                                .getFullMethodName())
-                                .authenticated()
-                                .allRequests()
-                                .denyAll());
+        grpc.authenticationExtractor((headers, attributes, method) -> {
+            try {
+                return bearer.extract(headers, attributes, method);
+            } catch (IllegalArgumentException exception) {
+                throw new BadCredentialsException("Invalid service credential", exception);
+            }
+        });
+        grpc.authenticationManager(authentication -> {
+            if (!(authentication instanceof BearerTokenAuthenticationToken token)
+                    || !MessageDigest.isEqual(
+                            expected, token.getToken().getBytes(StandardCharsets.US_ASCII))) {
+                throw new BadCredentialsException("Service credential required");
+            }
+            return UsernamePasswordAuthenticationToken.authenticated(
+                    "core-export", null, List.of());
+        });
+        grpc.authorizeRequests(requests ->
+                requests.methods(
+                                CoreExportServiceGrpc.getBatchGetVolumeContentsMethod()
+                                        .getFullMethodName(),
+                                CoreExportServiceGrpc.getSearchReplacementVolumesMethod()
+                                        .getFullMethodName(),
+                                CoreExportServiceGrpc.getQueryPlanningVolumesMethod()
+                                        .getFullMethodName(),
+                                CoreExportServiceGrpc.getBatchGetPlanningSpecimensMethod()
+                                        .getFullMethodName(),
+                                CoreExportServiceGrpc.getQueryPlanningFacetsMethod()
+                                        .getFullMethodName())
+                        .authenticated()
+                        .allRequests()
+                        .denyAll());
         return grpc.build();
     }
 }

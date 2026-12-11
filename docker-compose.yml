@@ -123,6 +123,10 @@ services:
           path: ./permonik-domain/build.gradle
           target: /workspace/permonik-domain/build.gradle
         - action: sync+restart
+          path: ./permonik-domain/gradle.lockfile
+          target: /workspace/permonik-domain/gradle.lockfile
+          initial_sync: true
+        - action: sync+restart
           path: ./permonik-api
           target: /workspace/permonik-api
           ignore:
@@ -186,6 +190,10 @@ services:
         - action: sync+restart
           path: ./permonik-domain/build.gradle
           target: /workspace/permonik-domain/build.gradle
+        - action: sync+restart
+          path: ./permonik-domain/gradle.lockfile
+          target: /workspace/permonik-domain/gradle.lockfile
+          initial_sync: true
         - action: sync+restart
           path: ./permonik-export-api
           target: /workspace/permonik-export-api

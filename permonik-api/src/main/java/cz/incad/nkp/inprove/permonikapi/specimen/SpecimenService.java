@@ -22,6 +22,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.request.SolrQuery;
@@ -29,24 +30,25 @@ import org.apache.solr.client.solrj.response.*;
 import org.apache.solr.client.solrj.util.ClientUtils;
 import org.apache.solr.common.params.GroupParams;
 import org.apache.solr.common.params.StatsParams;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SpecimenService implements SpecimenDefinition {
-
-    private static final Logger logger = LoggerFactory.getLogger(SpecimenService.class);
 
     private final SolrClient solrClient;
     private final SpecimenMapper specimenMapper;
     private final ObjectMapper objectMapper;
     private final ReferenceDataService referenceDataService;
     private final OwnerAuthorizationService ownerAuthorization;
+    private final SpecimenTableSorting tableSorting;
 
     /**
      * Visits every active stored specimen in ID order, without existence filtering or a total row
@@ -165,7 +167,9 @@ public class SpecimenService implements SpecimenDefinition {
             Integer rows,
             String facets,
             SpecimenTableViewEnum view,
-            String lang)
+            String lang,
+            @Nullable String sorting,
+            @Nullable UUID sortToken)
             throws IOException, SolrServerException {
 
         Integer localRows = rows;
@@ -255,20 +259,37 @@ public class SpecimenService implements SpecimenDefinition {
             }
         }
 
-        // copy query this way, because we need same filters
-        SolrQuery groupQuery;
-        groupQuery = solrQuery;
-
-        solrQuery.setRows(localRows);
-        solrQuery.setStart(offset);
-        solrQuery.setSort(PUBLICATION_DATE_FIELD, SolrQuery.ORDER.asc);
-        solrQuery.addSort(editionSortField(lang), SolrQuery.ORDER.asc);
-        if (view == SpecimenTableViewEnum.TABLE) {
-            solrQuery.addSort(ID_FIELD, SolrQuery.ORDER.asc);
+        if ((sorting != null && view != SpecimenTableViewEnum.TABLE)
+                || (sorting == null && sortToken != null)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Invalid specimen sort request");
         }
+        var sortedPage =
+                sorting == null
+                        ? null
+                        : tableSorting.page(
+                                solrQuery, parseSorts(sorting), lang, offset, rows, sortToken);
+        List<Specimen> specimenList;
+        int tableCount;
+        if (sortedPage == null) {
+            solrQuery.setRows(localRows);
+            solrQuery.setStart(offset);
+            solrQuery.setSort(PUBLICATION_DATE_FIELD, SolrQuery.ORDER.asc);
+            solrQuery.addSort(editionSortField(lang), SolrQuery.ORDER.asc);
+            if (view == SpecimenTableViewEnum.TABLE) {
+                solrQuery.addSort(ID_FIELD, SolrQuery.ORDER.asc);
+            }
 
-        QueryResponse response = solrClient.query(SPECIMEN_CORE_NAME, solrQuery);
-        List<Specimen> specimenList = response.getBeans(Specimen.class);
+            QueryResponse response = solrClient.query(SPECIMEN_CORE_NAME, solrQuery);
+            specimenList = response.getBeans(Specimen.class);
+            tableCount =
+                    view == SpecimenTableViewEnum.TABLE
+                            ? Math.toIntExact(response.getResults().getNumFound())
+                            : 0;
+        } else {
+            specimenList = sortedPage.specimens();
+            tableCount = sortedPage.count();
+        }
 
         List<String> ownerList =
                 specimenList.stream().map(Specimen::getOwnerId).collect(Collectors.toSet()).stream()
@@ -299,16 +320,18 @@ public class SpecimenService implements SpecimenDefinition {
                     specimenDTOList,
                     publicationDayMax,
                     publicationDayMin,
-                    Math.toIntExact(response.getResults().getNumFound()),
-                    ownerList);
+                    tableCount,
+                    ownerList,
+                    sortedPage == null ? null : sortedPage.token(),
+                    sortedPage == null ? null : sortedPage.nextOffset());
         }
 
-        groupQuery.setRows(rows);
-        groupQuery.setStart(offset);
-        groupQuery.setParam(GroupParams.GROUP, true);
-        groupQuery.setParam(GroupParams.GROUP_FIELD, VOLUME_ID_FIELD);
-        groupQuery.setParam(GroupParams.GROUP_LIMIT, "20");
-        groupQuery.setParam(GroupParams.GROUP_TOTAL_COUNT, true);
+        solrQuery.setRows(rows);
+        solrQuery.setStart(offset);
+        solrQuery.setParam(GroupParams.GROUP, true);
+        solrQuery.setParam(GroupParams.GROUP_FIELD, VOLUME_ID_FIELD);
+        solrQuery.setParam(GroupParams.GROUP_LIMIT, "20");
+        solrQuery.setParam(GroupParams.GROUP_TOTAL_COUNT, true);
 
         GroupResponse groupResponse =
                 solrClient.query(SPECIMEN_CORE_NAME, solrQuery).getGroupResponse();
@@ -318,6 +341,22 @@ public class SpecimenService implements SpecimenDefinition {
 
         return new SpecimensOverviewDTO(
                 specimenDTOList, publicationDayMax, publicationDayMin, groupedSpecimens, ownerList);
+    }
+
+    private List<SpecimenSort> parseSorts(String sorting) {
+        if (sorting.length() <= 2_500) {
+            try {
+                var result =
+                        objectMapper.readValue(sorting, new TypeReference<List<SpecimenSort>>() {});
+                if (result != null) {
+                    return result;
+                }
+            } catch (JacksonException invalid) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Invalid specimen sorting", invalid);
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid specimen sorting");
     }
 
     public FacetsDTO getSpecimensFacets(
@@ -426,42 +465,33 @@ public class SpecimenService implements SpecimenDefinition {
 
         return new FacetsDTO(
                 response.getFacetField(NAME_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 response.getFacetField(SUB_NAME_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 response.getFacetField(MUTATION_ID_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 response.getFacetField(EDITION_ID_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 response.getFacetField(MUTATION_MARK_FIELD).getValues().stream()
                         .filter(f -> f.getCount() > 0)
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName() != null
-                                                        ? facetFieldEntry.getName()
-                                                        : "",
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName() != null
+                                                ? facetFieldEntry.getName()
+                                                : "",
+                                        facetFieldEntry.getCount()))
                         .sorted(
                                 Comparator.comparingLong(FacetFieldDTO::count)
                                         .reversed() // sort null facet, because solr returns null
@@ -469,18 +499,14 @@ public class SpecimenService implements SpecimenDefinition {
                                 )
                         .toList(),
                 response.getFacetField(OWNER_ID_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 response.getFacetField(DAMAGE_TYPES_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList());
     }
 
@@ -584,19 +610,10 @@ public class SpecimenService implements SpecimenDefinition {
                 response.getFacetRanges().stream()
                         .filter(rangeFacet -> PUBLICATION_DATE_FIELD.equals(rangeFacet.getName()))
                         .findFirst()
-                        .map(
-                                rangeFacet ->
-                                        (List<RangeFacet.Count>)
-                                                rangeFacet.getCounts()) // SolrJ returns raw List
                         .stream()
-                        .flatMap(
-                                counts ->
-                                        counts.stream()
-                                                .map(
-                                                        count ->
-                                                                new FacetFieldDTO(
-                                                                        count.getValue(),
-                                                                        (long) count.getCount())))
+                        .map(rangeFacet -> (RangeFacet<?, ?>) rangeFacet)
+                        .flatMap(rangeFacet -> rangeFacet.getCounts().stream())
+                        .map(count -> new FacetFieldDTO(count.getValue(), (long) count.getCount()))
                         .toList();
 
         return new SpecimensForVolumeOverviewStatsDTO(
@@ -604,21 +621,18 @@ public class SpecimenService implements SpecimenDefinition {
                 publicationDayMax,
                 pagesCount,
                 response.getFacetField(MUTATION_ID_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 response.getFacetField(MUTATION_MARK_FIELD).getValues().stream()
                         .filter(f -> f.getCount() > 0)
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName() != null
-                                                        ? facetFieldEntry.getName()
-                                                        : "",
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName() != null
+                                                ? facetFieldEntry.getName()
+                                                : "",
+                                        facetFieldEntry.getCount()))
                         .sorted(
                                 Comparator.comparingLong(FacetFieldDTO::count)
                                         .reversed() // sort null facet, because solr returns null
@@ -626,18 +640,14 @@ public class SpecimenService implements SpecimenDefinition {
                                 )
                         .toList(),
                 response.getFacetField(EDITION_ID_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 response.getFacetField(DAMAGE_TYPES_FIELD).getValues().stream()
-                        .map(
-                                facetFieldEntry ->
-                                        new FacetFieldDTO(
-                                                facetFieldEntry.getName(),
-                                                facetFieldEntry.getCount()))
+                        .map(facetFieldEntry ->
+                                new FacetFieldDTO(
+                                        facetFieldEntry.getName(), facetFieldEntry.getCount()))
                         .toList(),
                 publicationDateList,
                 specimens.stream().map(specimenMapper::toDTO).toList());
@@ -675,7 +685,7 @@ public class SpecimenService implements SpecimenDefinition {
             resolveSpecimenReferenceNames(specimenList, specimens);
             solrClient.addBeans(SPECIMEN_CORE_NAME, specimenList);
             solrClient.commit(SPECIMEN_CORE_NAME);
-            logger.info("specimens successfully created");
+            log.info("specimens successfully created");
         } catch (Exception e) {
             throw new RuntimeException("Failed to create specimens", e);
         }
@@ -686,22 +696,21 @@ public class SpecimenService implements SpecimenDefinition {
         try {
             List<Specimen> specimenList =
                     specimens.stream()
-                            .peek(
-                                    specimen -> {
-                                        // If the specimen was duplicated on FE, we will call only
-                                        // prePersist and skip preUpdate
-                                        if (specimen.getCreated() == null) {
-                                            specimen.prePersist();
-                                        } else {
-                                            specimen.preUpdate();
-                                        }
-                                    })
+                            .peek(specimen -> {
+                                // If the specimen was duplicated on FE, we will call only
+                                // prePersist and skip preUpdate
+                                if (specimen.getCreated() == null) {
+                                    specimen.prePersist();
+                                } else {
+                                    specimen.preUpdate();
+                                }
+                            })
                             .map(specimenMapper::toModel)
                             .toList();
             resolveSpecimenReferenceNames(specimenList, specimens);
             solrClient.addBeans(SPECIMEN_CORE_NAME, specimenList);
             solrClient.commit(SPECIMEN_CORE_NAME);
-            logger.info("specimens successfully updated");
+            log.info("specimens successfully updated");
         } catch (Exception e) {
             throw new RuntimeException("Failed to update specimens", e);
         }
@@ -823,21 +832,20 @@ public class SpecimenService implements SpecimenDefinition {
         try {
             List<Specimen> specimenList =
                     specimens.stream()
-                            .map(
-                                    dto -> {
-                                        try {
-                                            Specimen existing = getSpecimenById(dto.getId());
-                                            existing.preRemove();
-                                            return existing;
-                                        } catch (Exception e) {
-                                            throw new RuntimeException(
-                                                    "Failed to load specimen: " + dto.getId(), e);
-                                        }
-                                    })
+                            .map(dto -> {
+                                try {
+                                    Specimen existing = getSpecimenById(dto.getId());
+                                    existing.preRemove();
+                                    return existing;
+                                } catch (Exception e) {
+                                    throw new RuntimeException(
+                                            "Failed to load specimen: " + dto.getId(), e);
+                                }
+                            })
                             .toList();
             solrClient.addBeans(SPECIMEN_CORE_NAME, specimenList);
             solrClient.commit(SPECIMEN_CORE_NAME);
-            logger.info("specimens successfully deleted");
+            log.info("specimens successfully deleted");
         } catch (Exception e) {
             throw new RuntimeException("Failed to delete specimens", e);
         }
@@ -870,7 +878,7 @@ public class SpecimenService implements SpecimenDefinition {
 
             solrClient.addBean(SPECIMEN_CORE_NAME, specimen);
             solrClient.commit(SPECIMEN_CORE_NAME);
-            logger.info("specimen successfully deleted");
+            log.info("specimen successfully deleted");
         } catch (Exception e) {
             throw new RuntimeException("Failed to delete specimen", e);
         }

@@ -1,6 +1,10 @@
 import { type FC, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { gridClasses, type GridColDef } from '@mui/x-data-grid-pro'
+import {
+  gridClasses,
+  type GridColDef,
+  type GridSortModel,
+} from '@mui/x-data-grid-pro'
 import Button from '@mui/material/Button'
 import { useNavigate } from 'react-router-dom'
 import { type TMetaTitle } from '../../../schema/metaTitle'
@@ -11,6 +15,7 @@ import { useSpecimenListQuery } from '../../../api/specimen'
 import { type TSpecimenOverview } from '../../../schema/specimen'
 import { getMutationMarkLabel } from '../../../utils/mutationMark'
 import { toast } from 'react-toastify'
+import { HTTPError } from 'ky'
 import VolumeStatsModalContent from '../../../components/VolumeStatsModalContent'
 import ModalContainer from '../../../components/ModalContainer'
 import { useLanguageCode } from '../../../hooks/useLanguageCode'
@@ -23,6 +28,7 @@ import DuplicateVolumeButton from '../../../components/DuplicateVolumeButton'
 import { useVolumeTemplateStates } from './useVolumeTemplateStates'
 import { hasPermission } from '@/schema/user'
 import OwnerVolumesCell from './OwnerVolumesCell'
+import SpecimenSortToolbar from './SpecimenSortToolbar'
 import {
   useGroupedSpecimenRows,
   type GroupedRow,
@@ -32,6 +38,8 @@ type Props = {
   metaTitle: TMetaTitle
 }
 
+const noSort: GridSortModel = []
+
 const Table: FC<Props> = ({ metaTitle }) => {
   const { t, i18n } = useTranslation()
   const { formatDate } = useFormatDate()
@@ -39,6 +47,14 @@ const Table: FC<Props> = ({ metaTitle }) => {
   const navigate = useNavigate()
 
   const [modalData, setModalData] = useState<TSpecimenOverview | null>(null)
+  const [sortSelection, setSortSelection] = useState<{
+    metaTitleId: string
+    model: GridSortModel
+  }>()
+  const sorting =
+    sortSelection?.metaTitleId === metaTitle.id
+      ? sortSelection.model
+      : undefined
 
   const { data: mutations } = useMutationListQuery()
   const { data: editions } = useEditionListQuery()
@@ -51,10 +67,13 @@ const Table: FC<Props> = ({ metaTitle }) => {
     pages,
     isFetching: specimensFetching,
     isFetchingNextPage,
+    isError,
     isFetchNextPageError,
+    isSortExpired,
+    restart,
     hasNextPage,
     fetchNextPage,
-  } = useSpecimenListQuery(metaTitle.id)
+  } = useSpecimenListQuery(metaTitle.id, sorting)
 
   const { rows, ownerIds } = useGroupedSpecimenRows(pages)
 
@@ -121,7 +140,11 @@ const Table: FC<Props> = ({ metaTitle }) => {
       },
       ...(owners
         ? owners
-            .filter((o) => ownerIds.has(o.id))
+            .filter(
+              (o) =>
+                ownerIds.has(o.id) ||
+                sorting?.some(({ field }) => field === `owner${o.id}`)
+            )
             .map<GridColDef<GroupedRow>>((o) => ({
               field: `owner${o.id}`,
               flex: 1,
@@ -146,6 +169,7 @@ const Table: FC<Props> = ({ metaTitle }) => {
     languageCode,
     editions,
     ownerIds,
+    sorting,
     formatDate,
     templateStates,
     loadingVolumeIds,
@@ -154,7 +178,13 @@ const Table: FC<Props> = ({ metaTitle }) => {
 
   const loadNextPage = () => {
     void fetchNextPage({ cancelRefetch: false }).then((result) => {
-      if (result.isFetchNextPageError) {
+      if (
+        result.isFetchNextPageError &&
+        !(
+          result.error instanceof HTTPError &&
+          result.error.response.status === 410
+        )
+      ) {
         toast.error(t('common.error_occurred_somewhere'))
       }
     })
@@ -174,7 +204,14 @@ const Table: FC<Props> = ({ metaTitle }) => {
           return ''
         }}
         disableColumnFilter
-        disableColumnSorting
+        showToolbar
+        slots={{ toolbar: SpecimenSortToolbar }}
+        sortingMode="server"
+        multipleColumnsSortingMode="always"
+        sortModel={sorting ?? noSort}
+        onSortModelChange={(model) =>
+          setSortSelection({ metaTitleId: metaTitle.id, model })
+        }
         rows={rows}
         getRowHeight={() => 'auto'}
         loading={specimensFetching || isFetchingNextPage}
@@ -191,9 +228,20 @@ const Table: FC<Props> = ({ metaTitle }) => {
         hideFooter
         disableRowSelectionOnClick
       />
-      {isFetchNextPageError && !isFetchingNextPage && (
-        <Button onClick={loadNextPage}>{t('common.retry_fetch')}</Button>
-      )}
+      {(isFetchNextPageError || (!!sorting?.length && isError)) &&
+        !isFetchingNextPage && (
+          <Button
+            onClick={
+              isSortExpired || isError
+                ? () => {
+                    void restart()
+                  }
+                : loadNextPage
+            }
+          >
+            {t('common.retry_fetch')}
+          </Button>
+        )}
       <ModalContainer
         autoWidth
         minWidth="30rem"

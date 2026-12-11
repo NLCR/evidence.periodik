@@ -40,7 +40,7 @@ public class PermSecurityConfiguration {
             JwtDecoder jwtDecoder,
             InternalJwtAuthenticationConverter jwtConverter) {
         http.authorizeHttpRequests(
-                        (authz) -> {
+                        authz -> {
                             if (profileManager.isDevelopmentEnvironment()) {
                                 authz.requestMatchers("/swagger-ui/**")
                                         .permitAll()
@@ -96,12 +96,9 @@ public class PermSecurityConfiguration {
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
-                .oauth2ResourceServer(
-                        resourceServer ->
-                                resourceServer.jwt(
-                                        jwt ->
-                                                jwt.decoder(jwtDecoder)
-                                                        .jwtAuthenticationConverter(jwtConverter)))
+                .oauth2ResourceServer(resourceServer ->
+                        resourceServer.jwt(jwt ->
+                                jwt.decoder(jwtDecoder).jwtAuthenticationConverter(jwtConverter)))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable);

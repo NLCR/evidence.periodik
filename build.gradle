@@ -1,28 +1,30 @@
 plugins {
     id 'java'
-    id 'org.jetbrains.kotlin.jvm' version '2.3.21' apply false
-    id 'org.jetbrains.kotlin.kapt' version '2.3.21' apply false
-    id 'org.jetbrains.kotlin.plugin.spring' version '2.3.21' apply false
-    id 'org.springframework.boot' version '4.1.1' apply false
+    // Keep compiler and runtime aligned with the Kotlin version in the Spring Boot BOM.
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21' apply false
+    id 'org.jetbrains.kotlin.kapt' version '2.4.21' apply false
+    id 'org.jetbrains.kotlin.plugin.spring' version '2.4.21' apply false
+    id 'org.springframework.boot' version '4.2.0' apply false
     id 'io.spring.dependency-management' version '1.1.7' apply false
-    id 'io.github.ben-manes.versions' version '0.64.0' apply false
-    id 'io.sentry.jvm.gradle' version '6.20.0' apply false
-    id 'com.google.cloud.tools.jib' version '3.5.4' apply false
-    id 'com.google.protobuf' version '0.10.0' apply false
-    id 'dev.detekt' version '2.0.0-alpha.3' apply false
-    id 'com.diffplug.spotless' version '8.10.2' apply false
+    id 'io.github.ben-manes.versions' version '0.67.0' apply false
+    id 'io.sentry.jvm.gradle' version '6.29.0' apply false
+    id 'com.google.cloud.tools.jib' version '3.5.5' apply false
+    id 'com.google.protobuf' version '0.10.1' apply false
+    id 'dev.detekt' version '2.0.0-alpha.7' apply false
+    id 'com.diffplug.spotless' version '8.12.0' apply false
 }
 
 ext.versions = [
         lombok            : '1.18.48',
         mapstruct          : '1.6.3',
-        openapi            : '3.1.1',
+        openapi            : '3.2.1',
         solrj              : '10.1.0',
-        springCloud        : '2025.1.3',
+        springCloud        : '2026.0.0',
         testcontainersSolr : '2.0.5',
         testcontainersPostgresql: '2.0.5',
-        pmd                : '7.28.0',
-        googleJavaFormat   : '1.36.1',
+        pmd                : '7.30.0',
+        googleJavaFormat   : '2.0.0',
+        ktfmt              : '0.64',
 ]
 
 java {
@@ -36,11 +38,40 @@ repositories {
 }
 
 subprojects { backendProject ->
+    dependencyLocking {
+        lockAllConfigurations()
+    }
+
+    backendProject.pluginManager.withPlugin('dev.detekt') {
+        backendProject.configurations.named('detekt') {
+            // Detekt's own compiler must match its release, not the application BOM.
+            resolutionStrategy.eachDependency { details ->
+                if (details.requested.group == 'org.jetbrains.kotlin') {
+                    details.useVersion(dev.detekt.gradle.plugin.DetektPluginKt.getSupportedKotlinVersion())
+                }
+            }
+        }
+    }
     backendProject.pluginManager.withPlugin('org.springframework.boot') {
         backendProject.pluginManager.withPlugin('com.google.cloud.tools.jib') {
             backendProject.extensions.configure('jib') { jibExtension ->
                 jibExtension.configurationName = 'productionRuntimeClasspath'
             }
+        }
+    }
+}
+
+tasks.register('resolveAndLockAll') {
+    group = 'build setup'
+    description = 'Regenerates dependency locks for every backend module and configuration.'
+    notCompatibleWithConfigurationCache('Resolves project configurations at execution time.')
+
+    doLast {
+        if (!gradle.startParameter.writeDependencyLocks) {
+            throw new GradleException("Run './gradlew --no-configuration-cache resolveAndLockAll --write-locks' to update dependency locks.")
+        }
+        subprojects.each { backendProject ->
+            backendProject.configurations.matching { it.canBeResolved }.each { it.resolve() }
         }
     }
 }

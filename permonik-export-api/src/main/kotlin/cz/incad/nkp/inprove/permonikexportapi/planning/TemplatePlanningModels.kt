@@ -38,7 +38,9 @@ data class MutationalEditionFilter(
         get() =
             if (type == PlanningEditionType.NONE || type == PlanningEditionType.UNMARKED) {
                 mark == null
-            } else !mark.isNullOrBlank()
+            } else {
+                !mark.isNullOrBlank()
+            }
 }
 
 enum class PlanningEditionType {
