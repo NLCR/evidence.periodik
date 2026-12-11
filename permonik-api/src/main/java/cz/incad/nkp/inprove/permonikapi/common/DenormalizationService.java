@@ -6,20 +6,18 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.request.SolrQuery;
 import org.apache.solr.client.solrj.util.ClientUtils;
 import org.apache.solr.common.SolrInputDocument;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DenormalizationService {
-
-    private static final Logger logger = LoggerFactory.getLogger(DenormalizationService.class);
 
     private final SolrClient solrClient;
 
@@ -149,6 +147,6 @@ public class DenormalizationService {
 
         solrClient.add(coreName, docs);
         solrClient.commit(coreName);
-        logger.info("Denormalization: updated {} documents in core '{}'", ids.size(), coreName);
+        log.info("Denormalization: updated {} documents in core '{}'", ids.size(), coreName);
     }
 }

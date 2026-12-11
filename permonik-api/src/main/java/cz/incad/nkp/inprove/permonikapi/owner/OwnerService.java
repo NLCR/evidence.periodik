@@ -8,20 +8,18 @@ import cz.incad.nkp.inprove.permonikapi.owner.mapper.CreatableOwnerMapper;
 import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.request.SolrQuery;
 import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.client.solrj.util.ClientUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OwnerService implements OwnerDefinition {
-
-    private static final Logger logger = LoggerFactory.getLogger(OwnerService.class);
 
     private final SolrClient solrClient;
     private final CreatableOwnerMapper creatableOwnerMapper;
@@ -62,7 +60,7 @@ public class OwnerService implements OwnerDefinition {
             denormalizationService.updateOwnerInSpecimens(
                     ownerId, owner.getName(), owner.getShorthand(), owner.getSigla());
 
-            logger.info("Owner {} successfully updated", owner.getId());
+            log.info("Owner {} successfully updated", owner.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to update owner", e);
         }
@@ -98,7 +96,7 @@ public class OwnerService implements OwnerDefinition {
         try {
             solrClient.addBean(OWNER_CORE_NAME, newOwner);
             solrClient.commit(OWNER_CORE_NAME);
-            logger.info("Owner {} successfully created", owner);
+            log.info("Owner {} successfully created", owner);
         } catch (Exception e) {
             throw new RuntimeException("Failed to create owner", e);
         }

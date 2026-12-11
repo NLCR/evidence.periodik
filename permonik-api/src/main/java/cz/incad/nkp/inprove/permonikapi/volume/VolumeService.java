@@ -27,22 +27,20 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.request.SolrQuery;
 import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.client.solrj.util.ClientUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class VolumeService implements VolumeDefinition {
-
-    private static final Logger logger = LoggerFactory.getLogger(VolumeService.class);
 
     private final MetaTitleService metaTitleService;
     private final SpecimenService specimenService;
@@ -141,7 +139,7 @@ public class VolumeService implements VolumeDefinition {
 
             solrClient.addBean(VOLUME_CORE_NAME, volume);
             solrClient.commit(VOLUME_CORE_NAME);
-            logger.info("volume {} successfully created", volumeDTO.getId());
+            log.info("volume {} successfully created", volumeDTO.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to create volume", e);
         }
@@ -176,7 +174,7 @@ public class VolumeService implements VolumeDefinition {
 
             solrClient.addBean(VOLUME_CORE_NAME, volume);
             solrClient.commit(VOLUME_CORE_NAME);
-            logger.info("volume {} successfully updated", volumeDTO.getId());
+            log.info("volume {} successfully updated", volumeDTO.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to update volume", e);
         }
@@ -204,7 +202,7 @@ public class VolumeService implements VolumeDefinition {
 
             solrClient.addBean(VOLUME_CORE_NAME, volume);
             solrClient.commit(VOLUME_CORE_NAME);
-            logger.info("volume {} successfully deleted", volume.getId());
+            log.info("volume {} successfully deleted", volume.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to delete volume", e);
         }
