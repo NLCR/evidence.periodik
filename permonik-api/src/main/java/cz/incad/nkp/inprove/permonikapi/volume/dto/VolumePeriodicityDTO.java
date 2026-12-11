@@ -7,6 +7,4 @@ public record VolumePeriodicityDTO(
         Integer pagesCount,
         String name,
         String subName,
-        Boolean isAttachment
-) {
-}
+        Boolean isAttachment) {}

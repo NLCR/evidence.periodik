@@ -51,6 +51,11 @@ class TemplateController(private val templates: TemplateService) {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable volumeId: String) = templates.delete(volumeId)
 
+    /** Lists the available mutation IDs and edition marks from the primary volume's numbers. */
+    @GetMapping("/replacement-variants")
+    fun replacementVariants(@PathVariable volumeId: String) =
+        templates.replacementVariants(volumeId)
+
     /** Returns possible replacement sources ordered after the already selected sources. */
     @PostMapping("/replacement-candidates")
     fun replacementCandidates(

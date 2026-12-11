@@ -61,7 +61,8 @@ class SpecimenDamageTypeTest {
                         mock(SpecimenMapper.class),
                         new ObjectMapper(),
                         mock(ReferenceDataService.class),
-                        mock(OwnerAuthorizationService.class));
+                        mock(OwnerAuthorizationService.class),
+                        mock(SpecimenTableSorting.class));
         service.validateDamageTypes(List.of(dto));
         dto.setDamageTypes(null);
         service.validateDamageTypes(List.of(dto));
@@ -97,7 +98,8 @@ class SpecimenDamageTypeTest {
                         mock(SpecimenMapper.class),
                         new ObjectMapper(),
                         references,
-                        authorization);
+                        authorization,
+                        mock(SpecimenTableSorting.class));
         var volumes =
                 new VolumeService(
                         mock(MetaTitleService.class),
@@ -114,10 +116,10 @@ class SpecimenDamageTypeTest {
         when(response.getBeans(Volume.class)).thenReturn(List.of(existing));
         var body =
                 """
-            {"volume":{"id":"volume"},"specimens":[
-              {"damageTypes":["OK"]},{"damageTypes":["FutureDamage"]}
-            ]}
-            """;
+                {"volume":{"id":"volume"},"specimens":[
+                  {"damageTypes":["OK"]},{"damageTypes":["FutureDamage"]}
+                ]}
+                """;
 
         mvc.perform(post("/api/volume").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());

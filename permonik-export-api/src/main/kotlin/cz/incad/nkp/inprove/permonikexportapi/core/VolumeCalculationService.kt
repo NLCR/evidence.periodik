@@ -2,7 +2,6 @@ package cz.incad.nkp.inprove.permonikexportapi.core
 
 import cz.incad.nkp.inprove.permonikexportapi.calculation.CandidateEvaluation
 import cz.incad.nkp.inprove.permonikexportapi.calculation.CombinedVolume
-import cz.incad.nkp.inprove.permonikexportapi.calculation.FillIndexCalculator
 import cz.incad.nkp.inprove.permonikexportapi.calculation.IssueSelection
 import cz.incad.nkp.inprove.permonikexportapi.calculation.MutationMarkKind
 import cz.incad.nkp.inprove.permonikexportapi.calculation.MutationMarkSnapshot
@@ -16,7 +15,10 @@ import org.springframework.stereotype.Service
 @Service
 class VolumeCalculationService(private val core: CoreVolumeClient) {
     private val calculator = ReplacementProjectionCalculator()
-    private val fillIndexCalculator = FillIndexCalculator()
+
+    /** Loads the recorded existing specimen variants for the replacement controls. */
+    fun existingSpecimens(volumeId: String): List<StoredSpecimenSnapshot> =
+        core.batchGetVolumeContents(listOf(volumeId)).single().specimens.filter { it.numExists }
 
     /**
      * Evaluates all matching stored candidates against prior sources, excluding those already
@@ -68,8 +70,15 @@ class VolumeCalculationService(private val core: CoreVolumeClient) {
                 rules,
             )
         val storedById = storedCandidates.associateBy(StoredVolumeSnapshot::id)
+        val byId = candidates.associateBy(VolumeSnapshot::id)
         return evaluations.map { evaluation ->
-            VolumeCandidate(storedById.getValue(evaluation.volumeId), evaluation)
+            val existing = byId.getValue(evaluation.volumeId).specimens.filter { it.numExists }
+            VolumeCandidate(
+                volume = storedById.getValue(evaluation.volumeId),
+                evaluation,
+                matchingSpecimens = existing.count(rules.variant::includes),
+                existingSpecimens = existing.size,
+            )
         }
     }
 
@@ -112,10 +121,6 @@ class VolumeCalculationService(private val core: CoreVolumeClient) {
                 ),
         )
     }
-
-    /** Calculates one volume's recorded fill index without applying replacement sources. */
-    fun calculateOwnFillIndex(volume: StoredVolumeSnapshot): Int =
-        fillIndexCalculator.calculate(volume.toCalculationSnapshot()).value
 }
 
 /** Holds the stored source snapshots needed to turn one calculation into template content. */
@@ -131,6 +136,8 @@ data class VolumeCalculation(
 data class VolumeCandidate(
     val volume: StoredVolumeSnapshot,
     val evaluation: CandidateEvaluation,
+    val matchingSpecimens: Int,
+    val existingSpecimens: Int,
 )
 
 /**

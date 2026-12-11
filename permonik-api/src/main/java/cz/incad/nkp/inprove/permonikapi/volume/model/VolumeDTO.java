@@ -4,10 +4,9 @@ import cz.incad.nkp.inprove.permonikapi.audit.Auditable;
 import cz.incad.nkp.inprove.permonikapi.common.mutationMark.MutationMark;
 import cz.incad.nkp.inprove.permonikapi.volume.dto.VolumePeriodicityDTO;
 import cz.incad.nkp.inprove.permonikapi.volume.enums.AttachmentsSortEnum;
-import lombok.*;
-
 import java.util.Date;
 import java.util.List;
+import lombok.*;
 
 @NoArgsConstructor
 @AllArgsConstructor

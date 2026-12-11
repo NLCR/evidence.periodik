@@ -201,8 +201,6 @@ services:
     restart: unless-stopped
     networks:
       - permonik
-    ports:
-      - "6379:6379"
     deploy:
       resources:
         limits:

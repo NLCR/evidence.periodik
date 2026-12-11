@@ -16,10 +16,16 @@ class ReplacementProjectionCalculator(
         issues: IssueSelection,
         rules: SpecimenMatchingRules,
     ): CombinedVolume {
-        val primaryFillIndex = fillIndexCalculator.calculate(primary, issues)
+        val selected =
+            if (rules.variant.isRestricted) {
+                primary.copy(specimens = primary.specimens.filter(rules.variant::includes))
+            } else {
+                primary
+            }
+        val primaryFillIndex = fillIndexCalculator.calculate(selected, issues)
         val warnings = primaryFillIndex.warnings.toMutableList()
-        val requiredUnits = requirements(primary, issues).size
-        var projection = AppliedProjection(primary)
+        val requiredUnits = requirements(selected, issues).size
+        var projection = AppliedProjection(selected)
         val dependentFillIndexes = linkedMapOf<String, Int>()
         sources.forEach { source ->
             if (isEligible(primary, source, rules)) {
@@ -129,9 +135,7 @@ class ReplacementProjectionCalculator(
             )
     }
 
-    /**
-     * Checks mandatory title and overlap constraints plus optional owner and mutation constraints.
-     */
+    /** Checks title, overlap, owner and whether an existing source specimen matches the variant. */
     fun isEligible(
         primary: VolumeSnapshot,
         candidate: VolumeSnapshot,
@@ -141,8 +145,8 @@ class ReplacementProjectionCalculator(
             candidate.metaTitleId == primary.metaTitleId &&
             overlaps(primary, candidate) &&
             (!rules.matchOwner || candidate.ownerId == primary.ownerId) &&
-            (!rules.matchMutation || candidate.mutationId == primary.mutationId) &&
-            (!rules.matchMutationalEdition || candidate.mutationMark == primary.mutationMark)
+            (!rules.variant.isRestricted ||
+                candidate.specimens.any { it.numExists && rules.variant.includes(it) })
 
     /**
      * Applies all usable whole and page replacements from one source snapshot to a virtual volume.
@@ -155,6 +159,10 @@ class ReplacementProjectionCalculator(
         warnings: MutableList<CalculationWarning>,
     ): AppliedProjection {
         val plan = current.plan.items.associateBy { it.targetSpecimenId }.toMutableMap()
+        val sourceSpecimens =
+            if (rules.variant.isRestricted) {
+                source.specimens.filter(rules.variant::includes)
+            } else source.specimens
         val specimens =
             current.snapshot.specimens.map { target ->
                 if (
@@ -163,7 +171,7 @@ class ReplacementProjectionCalculator(
                 ) {
                     return@map target
                 }
-                val matches = source.specimens.filter { specimenMatcher.matches(target, it, rules) }
+                val matches = sourceSpecimens.filter { specimenMatcher.matches(target, it) }
                 matches.forEach { specimen ->
                     warnings += specimen.unknownDamageWarnings()
                     if (specimen.pagesCount <= 0) {

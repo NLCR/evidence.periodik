@@ -41,6 +41,9 @@ class TemplateGenerator {
                     source.volumeId?.let { it to source }
                 }
                 .toMap()
+        val sourceSpecimensByVolume = sources.associate { source ->
+            source.id to source.specimens.associateBy { it.id }
+        }
         val plans =
             calculation.replacementPlan.items.associateBy(ReplacementPlanItem::targetSpecimenId)
         val unresolved =
@@ -60,9 +63,10 @@ class TemplateGenerator {
                     .sortedWith(compareSpecimenOrder)
                     .map {
                         it.toTemplateItem(
-                            plans[it.id],
-                            unresolved[it.id].orEmpty(),
-                            replacementSourceById,
+                            plan = plans[it.id],
+                            unresolved = unresolved[it.id].orEmpty(),
+                            sourceById = replacementSourceById,
+                            sourceSpecimensByVolume,
                         )
                     },
         )
@@ -75,10 +79,17 @@ class TemplateGenerator {
         plan: ReplacementPlanItem?,
         unresolved: List<UnresolvedReplacement>,
         sourceById: Map<String, ReplacementSource>,
+        sourceSpecimensByVolume: Map<String, Map<String, StoredSpecimenSnapshot>>,
     ): TemplateItem {
         val unresolvedWhole = unresolved.any { it.page == null }
         val mainReplacement =
-            plan?.mainReplacement?.toMainReplacement(sourceById)
+            plan?.mainReplacement?.let { decision ->
+                MainReplacement(
+                    volume = sourceById.getValue(decision.sourceVolumeId),
+                    status = ReplacementStatus.ASSIGNED,
+                    sourceSpecimen = decision.toSourceSpecimen(sourceSpecimensByVolume),
+                )
+            }
                 ?: if (unresolvedWhole) {
                     MainReplacement(ReplacementSource(), emptyList(), ReplacementStatus.UNRESOLVED)
                 } else {
@@ -86,7 +97,18 @@ class TemplateGenerator {
                 }
         val pageReplacements =
             buildList<Replacement> {
-                    plan?.pageReplacements?.forEach { add(it.toPageReplacement(sourceById)) }
+                    plan?.pageReplacements?.forEach { decision ->
+                        add(
+                            Replacement(
+                                volume = sourceById.getValue(decision.sourceVolumeId),
+                                pages = decision.pages,
+                                status = ReplacementStatus.ASSIGNED,
+                                locked = false,
+                                visible = false,
+                                sourceSpecimen = decision.toSourceSpecimen(sourceSpecimensByVolume),
+                            )
+                        )
+                    }
                     unresolved
                         .filter { it.page != null }
                         .mapNotNullTo(this) {
@@ -114,27 +136,11 @@ class TemplateGenerator {
         )
     }
 
-    /** Converts a calculated whole-specimen decision to the frontend replacement representation. */
-    private fun ReplacementDecision.toMainReplacement(
-        sourceById: Map<String, ReplacementSource>
-    ): MainReplacement =
-        MainReplacement(
-            sourceById.getValue(sourceVolumeId),
-            emptyList(),
-            ReplacementStatus.ASSIGNED,
-        )
-
-    /** Converts a calculated page decision to the frontend replacement representation. */
-    private fun ReplacementDecision.toPageReplacement(
-        sourceById: Map<String, ReplacementSource>
-    ): Replacement =
-        Replacement(
-            volume = sourceById.getValue(sourceVolumeId),
-            pages = pages,
-            status = ReplacementStatus.ASSIGNED,
-            locked = false,
-            visible = false,
-        )
+    /** Captures the actual source issue selected by the calculation, not its volume designation. */
+    private fun ReplacementDecision.toSourceSpecimen(
+        specimens: Map<String, Map<String, StoredSpecimenSnapshot>>
+    ): TemplateSpecimen =
+        specimens.getValue(sourceVolumeId).getValue(sourceSpecimenId).toTemplateSpecimen()
 
     /**
      * Uses source metadata from core while retaining the selected source priority and dependent
@@ -213,6 +219,7 @@ class TemplateGenerator {
             isAttachment = isAttachment,
             numExists = numExists,
             numMissing = numMissing,
+            mutationId = mutationId,
         )
 }
 

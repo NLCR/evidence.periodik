@@ -8,7 +8,11 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { type FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getDateLabel, getNumberLabel } from '../utils/specimenLabels'
+import {
+  getDateLabel,
+  getNumberLabel,
+  useSpecimenVariantLabel,
+} from '../utils/specimenLabels'
 import { type TGroupedScanSection } from '../templateGrouping'
 
 type Props = {
@@ -18,6 +22,7 @@ type Props = {
 
 const GroupedSectionItemsTable: FC<Props> = ({ compact, section }) => {
   const { t } = useTranslation()
+  const getVariantLabel = useSpecimenVariantLabel()
 
   return (
     <TableContainer>
@@ -53,32 +58,45 @@ const GroupedSectionItemsTable: FC<Props> = ({ compact, section }) => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {section.items.map(({ specimen, pages }, rowIndex) => (
-            <TableRow
-              key={`${section.key}-${specimen.id}-${rowIndex}`}
-              sx={{
-                '&:last-child .MuiTableCell-root': {
-                  borderBottom: 'none',
-                },
-              }}
-            >
-              <TableCell>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <Typography sx={{ fontWeight: 600 }}>
-                    {getNumberLabel(specimen, t)}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    (
-                    {specimen.publicationDate
-                      ? getDateLabel(specimen.publicationDate)
-                      : '-'}
-                    )
-                  </Typography>
-                </Stack>
-              </TableCell>
-              <TableCell>{pages?.join(', ')}</TableCell>
-            </TableRow>
-          ))}
+          {section.items.map(
+            ({ specimen, sourceSpecimen, pages }, rowIndex) => (
+              <TableRow
+                key={`${section.key}-${specimen.id}-${rowIndex}`}
+                sx={{
+                  '&:last-child .MuiTableCell-root': {
+                    borderBottom: 'none',
+                  },
+                }}
+              >
+                <TableCell>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Typography sx={{ fontWeight: 600 }}>
+                      {getNumberLabel(specimen, t)}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      (
+                      {specimen.publicationDate
+                        ? getDateLabel(specimen.publicationDate)
+                        : '-'}
+                      )
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {getVariantLabel(specimen)}
+                    </Typography>
+                  </Stack>
+                  {sourceSpecimen && (
+                    <Typography variant="caption">
+                      {t(
+                        'prepare_scan_modal.content_template.replacement_specimen_variant',
+                        { variant: getVariantLabel(sourceSpecimen) }
+                      )}
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell>{pages?.join(', ')}</TableCell>
+              </TableRow>
+            )
+          )}
         </TableBody>
       </Table>
     </TableContainer>

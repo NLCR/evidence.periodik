@@ -13,6 +13,7 @@ plugins {
 
 group = 'cz.incad.nkp.inprove'
 version = '0.0.1'
+def versions = rootProject.ext.versions
 
 def sentryAuthToken = providers.environmentVariable("SENTRY_AUTH_TOKEN").orNull
 def hostArchitecture = System.getProperty('os.arch').toLowerCase() in ['aarch64', 'arm64'] ? 'arm64' : 'amd64'
@@ -31,7 +32,6 @@ kotlin {
 }
 
 detekt {
-    toolVersion = '2.0.0-alpha.3'
     config.setFrom(rootProject.file('config/detekt/detekt.yml'))
     baseline = rootProject.file("config/detekt/baseline/${project.name}.xml")
     buildUponDefaultConfig = false
@@ -56,7 +56,7 @@ spotless {
 
     kotlin {
         target('src/**/*.kt')
-        ktfmt('0.64').kotlinlangStyle().configure { options ->
+        ktfmt(versions.ktfmt).kotlinlangStyle().configure { options ->
             options.setRemoveUnusedImports(true)
         }
     }

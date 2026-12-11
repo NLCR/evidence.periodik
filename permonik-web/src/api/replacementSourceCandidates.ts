@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { z } from 'zod'
+import { EditionFilterSchema } from '@/utils/mutationMark'
 import {
-  type TReplacementSource,
+  replacementSourceSchema,
   type TScanTemplateSettings,
 } from '../components/prepare-scan-modal/schemas/schemas'
 import { api } from './index'
@@ -10,11 +12,35 @@ export type TReplacementSourceCandidatesRequest = Pick<
   'issues' | 'replacementSourcesParameters' | 'replacementSources'
 >
 
+const replacementCandidatesSchema = z.array(
+  z.object({
+    source: replacementSourceSchema,
+    matchingSpecimens: z.number().int().nonnegative(),
+    existingSpecimens: z.number().int().nonnegative(),
+  })
+)
+
+const replacementVariantOptionsSchema = z.object({
+  mutationIds: z.array(z.string()),
+  mutationalEditions: z.array(EditionFilterSchema),
+})
+
+export const useReplacementVariantOptionsQuery = (volumeId: string) =>
+  useQuery({
+    queryKey: ['replacement-variant-options', volumeId],
+    queryFn: () =>
+      api()
+        .get(`export/volume/${volumeId}/template/replacement-variants`)
+        .json()
+        .then((data) => replacementVariantOptionsSchema.parse(data)),
+  })
+
 export const useReplacementSourceCandidatesQuery = (
   volumeId: string,
-  payload: TReplacementSourceCandidatesRequest
+  payload: TReplacementSourceCandidatesRequest,
+  enabled = true
 ) =>
-  useQuery<TReplacementSource[]>({
+  useQuery({
     queryKey: [
       'replacement-source-candidates',
       volumeId,
@@ -27,6 +53,7 @@ export const useReplacementSourceCandidatesQuery = (
         .post(`export/volume/${volumeId}/template/replacement-candidates`, {
           json: payload,
         })
-        .json<TReplacementSource[]>(),
-    enabled: !!volumeId,
+        .json()
+        .then((data) => replacementCandidatesSchema.parse(data)),
+    enabled: !!volumeId && enabled,
   })

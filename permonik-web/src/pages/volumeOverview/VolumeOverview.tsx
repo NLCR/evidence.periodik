@@ -12,10 +12,13 @@ import SpecimensTable from './components/Table'
 import { useMetaTitleListQuery } from '../../api/metaTitle'
 import InputData from './components/InputData'
 import theme from '../../theme'
+import { useMeQuery } from '@/api/user'
+import VolumePresence from '@/components/VolumePresence'
 
 const VolumeOverview = () => {
   const { volumeId } = useParams()
   const { t } = useTranslation()
+  const { data: me } = useMeQuery()
 
   const {
     data: mutations,
@@ -47,45 +50,50 @@ const VolumeOverview = () => {
     return <ShowInfoMessage message={t('volume_overview.not_found')} />
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        gap: '16px',
-        width: '100%',
-      }}
-    >
-      <InputData
-        volume={volume}
-        volumeId={volumeId}
-        mutations={mutations}
-        owners={owners}
-        metaTitles={metaTitles}
-      />
+    <>
+      {volumeId && me && (
+        <VolumePresence key={volumeId} volumeId={volumeId} userId={me.id} />
+      )}
       <Box
         sx={{
           display: 'flex',
-          flexDirection: 'column',
-          padding: '16px',
-          backgroundColor: 'white',
-          borderRadius: '8px',
+          gap: '16px',
           width: '100%',
-          overflow: 'auto',
-          // boxShadow: theme.shadows[1],
         }}
       >
-        <Typography
+        <InputData
+          volume={volume}
+          volumeId={volumeId}
+          mutations={mutations}
+          owners={owners}
+          metaTitles={metaTitles}
+        />
+        <Box
           sx={{
-            marginBottom: '8px',
-            color: theme.palette.primary.main,
-            fontWeight: 'bold',
-            fontSize: '24px',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '16px',
+            backgroundColor: 'white',
+            borderRadius: '8px',
+            width: '100%',
+            overflow: 'auto',
+            // boxShadow: theme.shadows[1],
           }}
         >
-          {t('volume_overview.volume_description')}
-        </Typography>
-        <SpecimensTable volume={volume} />
+          <Typography
+            sx={{
+              marginBottom: '8px',
+              color: theme.palette.primary.main,
+              fontWeight: 'bold',
+              fontSize: '24px',
+            }}
+          >
+            {t('volume_overview.volume_description')}
+          </Typography>
+          <SpecimensTable volume={volume} />
+        </Box>
       </Box>
-    </Box>
+    </>
   )
 }
 

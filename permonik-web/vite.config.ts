@@ -72,6 +72,10 @@ export default defineConfig(({ mode }) => {
       host: true,
       allowedHosts: ['permonik-web'],
       proxy: {
+        '/api/ws': {
+          target: env.VITE_API_PROXY_TARGET || 'http://localhost:8081/',
+          ws: true,
+        },
         '/api': {
           target: env.VITE_API_PROXY_TARGET || 'http://localhost:8081/',
           changeOrigin: true,

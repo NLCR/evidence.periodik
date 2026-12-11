@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { Checkbox, FormControlLabel, Stack } from '@mui/material'
+import { Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
 import { Controller, type Control, useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,6 +10,7 @@ import {
   type TTemplate,
 } from '@/components/prepare-scan-modal/schemas/schemas'
 import ReplacementSourceInput from '../../../common/ReplacementSourceInput'
+import { useSpecimenVariantLabel } from '../../utils/specimenLabels'
 
 const hasReplacementSource = (source: TReplacementSource | undefined) =>
   !!(
@@ -51,6 +52,9 @@ const SpecimenMainReplacementSection = ({
 }: Props) => {
   const { t } = useTranslation()
   const { setValue, clearErrors } = useFormContext<TTemplate>()
+  const sourceVariantLabel = useSpecimenVariantLabel()(
+    mainReplacement?.volume.volumeId ? mainReplacement.sourceSpecimen : null
+  )
   if (!isMainReplacement || (showOnlyUnlocked && isItemLocked)) return null
 
   const isReadOnly = disabled || isItemLocked
@@ -71,6 +75,13 @@ const SpecimenMainReplacementSection = ({
               value={field.value ?? createEmptyReplacementSource()}
               candidates={replacementSourceCandidates}
               onChange={(source) => {
+                if (field.value?.volumeId !== source.volumeId) {
+                  setValue(
+                    `${itemPath}.mainScan.replacement.sourceSpecimen`,
+                    null,
+                    { shouldDirty: true }
+                  )
+                }
                 field.onChange(source)
                 setValue(
                   `${itemPath}.mainScan.replacement.status`,
@@ -89,6 +100,14 @@ const SpecimenMainReplacementSection = ({
           )}
         />
       </Stack>
+      {sourceVariantLabel && (
+        <Typography variant="body2" color="text.secondary">
+          {t(
+            'prepare_scan_modal.content_template.replacement_specimen_variant',
+            { variant: sourceVariantLabel }
+          )}
+        </Typography>
+      )}
       <Stack direction="row" gap={8}>
         <Controller
           control={control}

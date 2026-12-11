@@ -8,6 +8,8 @@ import { type PropsWithChildren, useCallback, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useSpecimensOverviewStore } from '@/slices/useSpecimensOverviewStore'
+import { useLanguageCode } from '@/hooks/useLanguageCode'
+import { getEditionFilterLabel } from '@/utils/mutationMark'
 import ModalContainer from '../ModalContainer'
 import { usePlanDigitalizationQuery } from './api'
 import Filters from './Filters'
@@ -51,6 +53,7 @@ const PlanDigitalizationModal = ({
   maxYear,
 }: Props) => {
   const { t } = useTranslation()
+  const { languageCode } = useLanguageCode()
   const sliderRange = useSpecimensOverviewStore((state) =>
     state.view === 'TABLE' && state.lastViewedMetaTitleId === metaTitleId
       ? state.sliderRange
@@ -76,6 +79,13 @@ const PlanDigitalizationModal = ({
     },
   })
   const draftFilters = useWatch({ control: form.control })
+  const selectedVariantLabel = [
+    submittedFilters?.mutation?.name[languageCode],
+    submittedFilters?.mutationalEdition &&
+      getEditionFilterLabel(submittedFilters.mutationalEdition),
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   const {
     data = [],
@@ -140,7 +150,11 @@ const PlanDigitalizationModal = ({
         ) : null}
 
         {!isFetching && !isError && submittedFilters && data.length ? (
-          <LibrariesTable key={hashKey([draftFilters])} data={data} />
+          <LibrariesTable
+            key={hashKey([draftFilters])}
+            data={data}
+            selectedVariantLabel={selectedVariantLabel}
+          />
         ) : null}
       </Stack>
     </ModalContainer>

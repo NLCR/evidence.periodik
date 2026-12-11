@@ -40,7 +40,7 @@ public class PermSecurityConfiguration {
             JwtDecoder jwtDecoder,
             InternalJwtAuthenticationConverter jwtConverter) {
         http.authorizeHttpRequests(
-                        (authz) -> {
+                        authz -> {
                             if (profileManager.isDevelopmentEnvironment()) {
                                 authz.requestMatchers("/swagger-ui/**")
                                         .permitAll()
@@ -79,6 +79,8 @@ public class PermSecurityConfiguration {
                                     .permitAll()
                                     .requestMatchers(HttpMethod.DELETE, "/api/specimen/**")
                                     .hasAuthority("SPECIMEN_DELETE")
+                                    .requestMatchers(HttpMethod.GET, "/api/volume/*/owner-id")
+                                    .authenticated()
                                     .requestMatchers(HttpMethod.GET, "/api/volume/**")
                                     .permitAll()
                                     .requestMatchers(HttpMethod.PUT, "/api/volume/**")
@@ -96,12 +98,9 @@ public class PermSecurityConfiguration {
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
-                .oauth2ResourceServer(
-                        resourceServer ->
-                                resourceServer.jwt(
-                                        jwt ->
-                                                jwt.decoder(jwtDecoder)
-                                                        .jwtAuthenticationConverter(jwtConverter)))
+                .oauth2ResourceServer(resourceServer ->
+                        resourceServer.jwt(jwt ->
+                                jwt.decoder(jwtDecoder).jwtAuthenticationConverter(jwtConverter)))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable);

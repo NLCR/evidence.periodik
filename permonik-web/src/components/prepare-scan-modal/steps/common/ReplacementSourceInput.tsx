@@ -7,6 +7,7 @@ import InputLabel from '@mui/material/InputLabel'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type TFunction } from 'i18next'
@@ -25,6 +26,7 @@ type Props = {
   value: TReplacementSource
   onChange: (value: TReplacementSource) => void
   candidates?: TReplacementSource[]
+  getCandidateDetails?: (source: TReplacementSource) => string | undefined
   errorMessage?: string
   disabled?: boolean
   validationPath?: string
@@ -87,6 +89,7 @@ const ReplacementSourceInput = ({
   value,
   onChange,
   candidates: candidates = [],
+  getCandidateDetails = undefined,
   errorMessage = undefined,
   disabled = false,
   validationPath = undefined,
@@ -256,6 +259,16 @@ const ReplacementSourceInput = ({
                             owners?.find(
                               (owner) => owner.sigla === option.owner
                             )?.shorthand ?? option.owner
+                          )}
+                          {getCandidateDetails && (
+                            <Typography
+                              variant="caption"
+                              component="div"
+                              color="text.secondary"
+                              title={t('common.matching_specimens')}
+                            >
+                              {getCandidateDetails(option)}
+                            </Typography>
                           )}
                         </Box>
                         {option.dependentFillIndex != null && (

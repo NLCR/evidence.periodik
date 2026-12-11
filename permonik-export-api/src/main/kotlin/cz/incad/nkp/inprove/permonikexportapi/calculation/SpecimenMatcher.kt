@@ -8,16 +8,12 @@ class SpecimenMatcher {
     fun matches(
         target: SpecimenSnapshot,
         candidate: SpecimenSnapshot,
-        rules: SpecimenMatchingRules,
     ): Boolean =
         target.publicationDate == candidate.publicationDate &&
             target.isAttachment == candidate.isAttachment &&
             identifiersEqual(target.identifier(), candidate.identifier()) &&
             normalizedText(target.editionId) == normalizedText(candidate.editionId) &&
-            (!target.isAttachment || attachmentNamesEqual(target, candidate)) &&
-            (!rules.matchMutation ||
-                normalizedText(target.mutationId) == normalizedText(candidate.mutationId)) &&
-            (!rules.matchMutationalEdition || mutationMarksEqual(target, candidate))
+            (!target.isAttachment || attachmentNamesEqual(target, candidate))
 
     /**
      * Compares issue identifiers naturally so numeric fragments are independent of padding and
@@ -25,14 +21,6 @@ class SpecimenMatcher {
      */
     fun identifiersEqual(first: String?, second: String?): Boolean =
         naturalTokens(first) == naturalTokens(second)
-
-    /**
-     * Compares mutation-mark type and normalized textual mark for optional mutational-edition
-     * matching.
-     */
-    private fun mutationMarksEqual(target: SpecimenSnapshot, candidate: SpecimenSnapshot): Boolean =
-        target.mutationMark.type == candidate.mutationMark.type &&
-            normalizedText(target.mutationMark.mark) == normalizedText(candidate.mutationMark.mark)
 
     /** Compares attachment names that disambiguate attachments sharing a date and identifier. */
     private fun attachmentNamesEqual(

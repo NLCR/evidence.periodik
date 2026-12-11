@@ -1,16 +1,12 @@
 package cz.incad.nkp.inprove.permonikapi.support;
 
 import cz.incad.nkp.inprove.permonikapi.specimen.SpecimenFacets;
-
 import java.util.List;
 
-/**
- * Shared fixture for specimen facets payload used by endpoint tests.
- */
+/** Shared fixture for specimen facets payload used by endpoint tests. */
 public final class SpecimenFacetsFactory {
 
-    private SpecimenFacetsFactory() {
-    }
+    private SpecimenFacetsFactory() {}
 
     public static SpecimenFacets empty() {
         SpecimenFacets facets = new SpecimenFacets();

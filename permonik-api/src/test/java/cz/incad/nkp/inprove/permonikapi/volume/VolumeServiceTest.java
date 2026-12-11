@@ -185,17 +185,15 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
         VolumeDTO updatedVolume = volumeService.getVolumeDTOById(volumeId);
         updatedVolume.setDateFrom(date("2026-01-11"));
 
-        assertThatThrownBy(
-                        () ->
-                                volumeService.updateVolumeWithSpecimens(
-                                        volumeId,
-                                        new EditableVolumeWithSpecimensDTO(
-                                                updatedVolume, List.of(specimen))))
+        assertThatThrownBy(() ->
+                        volumeService.updateVolumeWithSpecimens(
+                                volumeId,
+                                new EditableVolumeWithSpecimensDTO(
+                                        updatedVolume, List.of(specimen))))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY))
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT))
                 .hasMessageContaining("VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
 
         VolumeDTO persistedVolume = volumeService.getVolumeDTOById(volumeId);
@@ -212,22 +210,19 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
         volume.setDateFrom(date("2026-01-21"));
         volume.setDateTo(date("2026-01-20"));
 
-        assertThatThrownBy(
-                        () ->
-                                volumeService.createVolumeWithSpecimens(
-                                        new EditableVolumeWithSpecimensDTO(volume, List.of())))
+        assertThatThrownBy(() ->
+                        volumeService.createVolumeWithSpecimens(
+                                new EditableVolumeWithSpecimensDTO(volume, List.of())))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
 
         assertThatThrownBy(() -> volumeService.getVolumeDTOById(volumeId))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.NOT_FOUND));
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.NOT_FOUND));
     }
 
     @Test
@@ -246,17 +241,15 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
         VolumeDTO updatedVolume = volumeService.getVolumeDTOById(volumeId);
         updatedVolume.setDateTo(null);
 
-        assertThatThrownBy(
-                        () ->
-                                volumeService.updateVolumeWithSpecimens(
-                                        volumeId,
-                                        new EditableVolumeWithSpecimensDTO(
-                                                updatedVolume, List.of(specimen))))
+        assertThatThrownBy(() ->
+                        volumeService.updateVolumeWithSpecimens(
+                                volumeId,
+                                new EditableVolumeWithSpecimensDTO(
+                                        updatedVolume, List.of(specimen))))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
 
         assertThat(volumeService.getVolumeDTOById(volumeId).getDateTo())
                 .isEqualTo(date("2026-01-20"));
@@ -278,17 +271,15 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
         VolumeDTO updatedVolume = volumeService.getVolumeDTOById(volumeId);
         updatedVolume.setDateTo(date("2026-01-19"));
 
-        assertThatThrownBy(
-                        () ->
-                                volumeService.updateVolumeWithSpecimens(
-                                        volumeId,
-                                        new EditableVolumeWithSpecimensDTO(
-                                                updatedVolume, List.of(specimen))))
+        assertThatThrownBy(() ->
+                        volumeService.updateVolumeWithSpecimens(
+                                volumeId,
+                                new EditableVolumeWithSpecimensDTO(
+                                        updatedVolume, List.of(specimen))))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY))
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT))
                 .hasMessageContaining("VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
     }
 
@@ -374,18 +365,16 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
                 specimenService.getSpecimensForVolumeDetail(volumeId, false).getFirst();
         updatedSpecimen.setPublicationDate(date("2026-01-21"));
 
-        assertThatThrownBy(
-                        () ->
-                                volumeService.updateVolumeWithSpecimens(
-                                        volumeId,
-                                        new EditableVolumeWithSpecimensDTO(
-                                                volumeService.getVolumeDTOById(volumeId),
-                                                List.of(updatedSpecimen))))
+        assertThatThrownBy(() ->
+                        volumeService.updateVolumeWithSpecimens(
+                                volumeId,
+                                new EditableVolumeWithSpecimensDTO(
+                                        volumeService.getVolumeDTOById(volumeId),
+                                        List.of(updatedSpecimen))))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
 
         assertThat(volumeService.getVolumeDTOById(volumeId).getDateTo())
                 .isEqualTo(date("2026-01-20"));
@@ -418,18 +407,16 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
                 VolumeSpecimenDtoFactory.specimenDto(UUID.randomUUID().toString(), volumeId, "New");
         newSpecimen.setPublicationDate(date("2026-01-21"));
 
-        assertThatThrownBy(
-                        () ->
-                                volumeService.updateOvergeneratedVolumeWithSpecimens(
-                                        volumeId,
-                                        new EditableVolumeWithSpecimensDTO(
-                                                volumeService.getVolumeDTOById(volumeId),
-                                                List.of(newSpecimen))))
+        assertThatThrownBy(() ->
+                        volumeService.updateOvergeneratedVolumeWithSpecimens(
+                                volumeId,
+                                new EditableVolumeWithSpecimensDTO(
+                                        volumeService.getVolumeDTOById(volumeId),
+                                        List.of(newSpecimen))))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
 
         assertThat(specimenService.getSpecimensForVolumeDetail(volumeId, false))
                 .extracting(SpecimenDTO::getId)
@@ -454,17 +441,14 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
         VolumeDTO updatedVolume = volumeService.getVolumeDTOById(volumeId);
         updatedVolume.setDateTo(date("2026-01-19"));
 
-        assertThatThrownBy(
-                        () ->
-                                volumeService.updateOvergeneratedVolumeWithSpecimens(
-                                        volumeId,
-                                        new EditableVolumeWithSpecimensDTO(
-                                                updatedVolume, List.of())))
+        assertThatThrownBy(() ->
+                        volumeService.updateOvergeneratedVolumeWithSpecimens(
+                                volumeId,
+                                new EditableVolumeWithSpecimensDTO(updatedVolume, List.of())))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(
-                        exception ->
-                                assertThat(((ResponseStatusException) exception).getStatusCode())
-                                        .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+                .satisfies(exception ->
+                        assertThat(((ResponseStatusException) exception).getStatusCode())
+                                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
 
         assertThat(specimenService.getSpecimensForVolumeDetail(volumeId, false)).hasSize(1);
         assertThat(volumeService.getVolumeDTOById(volumeId).getDateTo())

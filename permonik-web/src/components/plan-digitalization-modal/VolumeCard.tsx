@@ -5,7 +5,7 @@ import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { type FC, useId } from 'react'
+import { type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
 import { getFillIndexColor } from '@/utils/fillIndex'
@@ -15,11 +15,17 @@ import { type PlanDigitalizationResponse } from './schemas'
 
 type Props = {
   volume: PlanDigitalizationResponse[number]['libraries'][number]['volumes'][number]
+  selectedVariantLabel: string
   selected: boolean
   onSelectionChange: (checked: boolean) => void
 }
 
-const VolumeCard: FC<Props> = ({ volume, selected, onSelectionChange }) => {
+const VolumeCard: FC<Props> = ({
+  volume,
+  selectedVariantLabel,
+  selected,
+  onSelectionChange,
+}) => {
   const { t, i18n } = useTranslation()
   const { monthFrom, monthTo } = volume
   const monthRange = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -105,6 +111,16 @@ const VolumeCard: FC<Props> = ({ volume, selected, onSelectionChange }) => {
             </Typography>
           </Stack>
         </Stack>
+        {selectedVariantLabel && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            title={t('common.matching_specimens')}
+          >
+            {volume.matchingSpecimens}/{volume.existingSpecimens}{' '}
+            {selectedVariantLabel}
+          </Typography>
+        )}
       </Stack>
       <VolumeMonthBar
         monthFrom={monthFrom}

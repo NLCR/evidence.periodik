@@ -5,11 +5,15 @@ import cz.incad.nkp.inprove.permonikcorecontract.v1.BatchGetVolumeContentsReques
 import cz.incad.nkp.inprove.permonikcorecontract.v1.CoreExportServiceGrpc
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcMutationMark
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcMutationalEditionFilter
-import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcVolume
+import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPlanningSpecimen
+import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcPlanningVolume
 import cz.incad.nkp.inprove.permonikcorecontract.v1.GrpcVolumeContents
 import cz.incad.nkp.inprove.permonikcorecontract.v1.QueryPlanningVolumesRequest
 import cz.incad.nkp.inprove.permonikcorecontract.v1.SearchReplacementVolumesRequest
+import cz.incad.nkp.inprove.permonikexportapi.calculation.MutationMarkKind
+import cz.incad.nkp.inprove.permonikexportapi.calculation.MutationMarkSnapshot
 import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenMatchingRules
+import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenVariant
 import cz.incad.nkp.inprove.permonikexportapi.planning.MutationalEditionFilter
 import cz.incad.nkp.inprove.permonikexportapi.planning.PlanningEditionType
 import cz.incad.nkp.inprove.permonikexportapi.planning.PlanningFacet
@@ -53,6 +57,8 @@ class CoreVolumeClient(
         val barCode: String,
         val ownerId: String,
         val ownerShorthand: String,
+        val dateFrom: Instant,
+        val dateTo: Instant,
     )
 
     /** Drains the candidate metadata stream before ranking without exposing partial results. */
@@ -69,13 +75,12 @@ class CoreVolumeClient(
                     SearchReplacementVolumesRequest.newBuilder()
                         .setPrimaryVolumeId(primaryVolumeId)
                         .setMatchOwner(rules.matchOwner)
-                        .setMatchMutation(rules.matchMutation)
-                        .setMatchMutationalEdition(rules.matchMutationalEdition)
-                        .build()
+                rules.variant.mutationId?.let(request::setMutationId)
+                rules.variant.toGrpcEdition()?.let(request::setMutationalEdition)
                 val stream =
                     stub
                         .withDeadlineAfter(properties.deadline.toNanos(), TimeUnit.NANOSECONDS)
-                        .searchReplacementVolumes(request)
+                        .searchReplacementVolumes(request.build())
                 for (volume in stream) {
                     if (
                         volume.id.isBlank() || volume.id == primaryVolumeId || !ids.add(volume.id)
@@ -232,24 +237,104 @@ class CoreVolumeClient(
             context.cancel(null)
         }
     }
+
+    /** Drains and validates a bounded batch of planning facts before returning any result. */
+    internal fun batchGetPlanningSpecimens(ids: List<String>): Map<String, List<PlanningSpecimen>> {
+        require(ids.size in 1..20 && ids.none(String::isBlank) && ids.distinct().size == ids.size)
+        val request = BatchGetVolumeContentsRequest.newBuilder().addAllVolumeIds(ids).build()
+        val context = Context.current().withCancellation()
+        return try {
+            context.call {
+                val byVolume = ids.associateWith { mutableListOf<PlanningSpecimen>() }
+                val seen = mutableSetOf<String>()
+                val stream =
+                    stub
+                        .withDeadlineAfter(properties.deadline.toNanos(), TimeUnit.NANOSECONDS)
+                        .batchGetPlanningSpecimens(request)
+                try {
+                    for (record in stream) {
+                        require(record.id.isNotBlank() && seen.add(record.id))
+                        requireNotNull(byVolume[record.volumeId]).add(record.toPlanningSpecimen())
+                    }
+                } catch (_: IllegalArgumentException) {
+                    throw Status.DATA_LOSS.withDescription("Invalid planning specimen response")
+                        .asRuntimeException()
+                }
+                byVolume
+            }
+        } finally {
+            context.cancel(null)
+        }
+    }
+}
+
+/** Preserves the distinction between any edition, no edition and an explicitly unmarked edition. */
+private fun SpecimenVariant.toGrpcEdition(): GrpcMutationalEditionFilter? {
+    if (mark == null && markType == null) {
+        return null
+    }
+    val filter = GrpcMutationalEditionFilter.newBuilder()
+    mark?.let(filter::setMark)
+    markType?.let {
+        filter.setType(
+            if (it == MutationMarkKind.MARK && mark == null) {
+                "NONE"
+            } else {
+                it.name
+            }
+        )
+    }
+    return filter.build()
 }
 
 /** Validates metadata returned for a planning volume. */
-private fun GrpcVolume.toPlanningMetadata(): CoreVolumeClient.PlanningVolumeMetadata {
+private fun GrpcPlanningVolume.toPlanningMetadata(): CoreVolumeClient.PlanningVolumeMetadata {
     require(
         id.isNotBlank() &&
             hasBarcode() &&
             hasDateFrom() &&
             hasDateTo() &&
-            hasOwner() &&
-            owner.hasId() &&
-            owner.hasShorthand()
+            hasOwnerId() &&
+            hasOwnerShorthand()
     )
+    val from = dateFrom.toInstant()
+    val to = dateTo.toInstant()
+    require(from <= to)
     return CoreVolumeClient.PlanningVolumeMetadata(
         id,
         barCode = barcode,
-        ownerId = owner.id,
-        ownerShorthand = owner.shorthand,
+        ownerId = ownerId,
+        ownerShorthand = ownerShorthand,
+        dateFrom = from,
+        dateTo = to,
+    )
+}
+
+/** Preserves raw defects and rejects missing planning scalars before they become zero or false. */
+private fun GrpcPlanningSpecimen.toPlanningSpecimen(): PlanningSpecimen {
+    require(
+        hasMutationId() &&
+            hasMutationMark() &&
+            mutationMark.hasType() &&
+            hasNumExists() &&
+            hasNumMissing() &&
+            hasPagesCount() &&
+            (numExists || numMissing)
+    )
+    return PlanningSpecimen(
+        id = id,
+        numExists = numExists,
+        numMissing = numMissing,
+        pagesCount = pagesCount,
+        missingPages = missingPagesList,
+        damagedPages = damagedPagesList,
+        damageTypes = damageTypesList.toSet(),
+        mutationId = mutationId,
+        mutationMark =
+            MutationMarkSnapshot(
+                mutationMark.mark.takeIf { mutationMark.hasMark() },
+                MutationMarkKind.valueOf(mutationMark.type),
+            ),
     )
 }
 

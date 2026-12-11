@@ -8,9 +8,14 @@ import ReplacementSourceInput from '../common/ReplacementSourceInput'
 type Props = {
   volumeId: string
   index: number
+  selectedVariantLabel: string
 }
 
-const ReplacementSourceSelectionInput = ({ volumeId, index }: Props) => {
+const ReplacementSourceSelectionInput = ({
+  volumeId,
+  index,
+  selectedVariantLabel,
+}: Props) => {
   const { control } = useFormContext<TScanTemplateSettings>()
   const issues = useWatch({ control, name: 'issues' })
   const replacementSourcesParameters = useWatch({
@@ -38,14 +43,28 @@ const ReplacementSourceSelectionInput = ({ volumeId, index }: Props) => {
       render={({ field }) => (
         <ReplacementSourceInput
           value={field.value}
-          candidates={candidates?.filter(
-            (candidate) =>
-              !replacementSources.some(
-                (source, sourceIndex) =>
-                  sourceIndex !== index &&
-                  source.volumeId === candidate.volumeId
-              )
-          )}
+          candidates={candidates
+            ?.map((candidate) => candidate.source)
+            .filter(
+              (candidate) =>
+                !replacementSources.some(
+                  (source, sourceIndex) =>
+                    sourceIndex !== index &&
+                    source.volumeId === candidate.volumeId
+                )
+            )}
+          getCandidateDetails={
+            selectedVariantLabel
+              ? (source) => {
+                  const candidate = candidates?.find(
+                    (candidate) => candidate.source.volumeId === source.volumeId
+                  )
+                  return candidate
+                    ? `${candidate.matchingSpecimens}/${candidate.existingSpecimens} ${selectedVariantLabel}`
+                    : undefined
+                }
+              : undefined
+          }
           onChange={field.onChange}
         />
       )}

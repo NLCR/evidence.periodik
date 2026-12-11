@@ -11,6 +11,7 @@
     "mutations": "mutations"
   },
   "common": {
+    "matching_specimens": "Zodpovedajúce čísla z celkového počtu existujúcich čísel",
     "unmarked": "Bez označenia",
     "all": "Všetko",
     "error_occurred_when_loading_data": "Nastala chyba pri načítaní údajov",
@@ -85,6 +86,8 @@
       "damaged_pages": "Poškodené strany"
     },
     "content_volumes": {
+      "select_mutation": "Vyberte mutáciu",
+      "select_mutational_edition": "Vyberte mutačné vydanie",
       "primary_fill_index": "Index vyplnenosti primárneho zväzku:",
       "result_fill_index": "Index vyplnenosti výsledného zväzku:",
       "keep_title": "V náhradných zväzkoch je nutné zachovať:",
@@ -94,6 +97,8 @@
       "add_replacement_source_button": "Pridať zdroj náhrad"
     },
     "content_template": {
+      "outside_selected_variant": "Mimo vybraného variantu",
+      "replacement_specimen_variant": "Náhradné číslo: {{variant}}",
       "no_items": "Pre zvolený filter nie sú dostupné žiadne položky.",
       "no_template": "Pre tento zväzok nie je dostupná žiadna predloha.",
       "preview_dialog_title": "Náhľad predlohy",
@@ -257,6 +262,13 @@
   },
   "specimens_overview": {
     "meta_title_not_found": "Tento metatitul nebol nájdený",
+    "sort_expired": "Platnosť zoradenia vypršala. Načítajte tabuľku znova.",
+    "sort_label": "Zoradenie",
+    "sort_default": "Predvolené: podľa dátumu vydania",
+    "sort_clear": "Zrušiť zoradenie",
+    "sort_ascending": "vzostupne",
+    "sort_descending": "zostupne",
+    "sort_too_many": "Na zoradenie sa našlo príliš veľa čísel. Zúžte výber pomocou filtrov.",
     "specimens_not_found": "Pre zadané vyhľadávanie nie sú k dispozícii žiadne výsledky. Prosím, upravte parametre vyhľadávania",
     "switch_to_table": "Prepnúť na tabuľku",
     "date": "Dátum",
@@ -354,6 +366,8 @@
       "Sunday": "Nedeľa"
     },
     "volume_description": "Detailný popis zväzku",
+    "presence_editors": "Zväzok upravujú: {{names}}",
+    "presence_viewers": "Prezerajúci používatelia: {{count}}",
     "date": "Dátum",
     "missing_number": "Číslo chýba",
     "missing_number_short": "Číslo<br />chýba",

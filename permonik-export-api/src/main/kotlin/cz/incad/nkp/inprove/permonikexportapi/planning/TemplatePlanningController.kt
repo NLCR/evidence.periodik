@@ -34,7 +34,9 @@ class TemplatePlanningController(
      */
     @ExceptionHandler(StatusRuntimeException::class)
     fun grpcFailure(exception: StatusRuntimeException): ResponseEntity<Map<String, Any>> {
-        if (exception.status.code != Status.Code.DEADLINE_EXCEEDED) throw exception
+        if (exception.status.code != Status.Code.DEADLINE_EXCEEDED) {
+            throw exception
+        }
         return ResponseEntity.internalServerError()
             .body(
                 mapOf(

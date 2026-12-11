@@ -27,22 +27,20 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.request.SolrQuery;
 import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.client.solrj.util.ClientUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class VolumeService implements VolumeDefinition {
-
-    private static final Logger logger = LoggerFactory.getLogger(VolumeService.class);
 
     private final MetaTitleService metaTitleService;
     private final SpecimenService specimenService;
@@ -88,6 +86,12 @@ public class VolumeService implements VolumeDefinition {
         }
 
         return volumeList.getFirst();
+    }
+
+    public String getVolumeOwnerId(String volumeId) throws SolrServerException, IOException {
+        return referenceDataService
+                .findActiveVolumeOwner(volumeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     public VolumeDetailDTO getVolumeDetailById(String volumeId, Boolean onlyPublic)
@@ -141,7 +145,7 @@ public class VolumeService implements VolumeDefinition {
 
             solrClient.addBean(VOLUME_CORE_NAME, volume);
             solrClient.commit(VOLUME_CORE_NAME);
-            logger.info("volume {} successfully created", volumeDTO.getId());
+            log.info("volume {} successfully created", volumeDTO.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to create volume", e);
         }
@@ -176,7 +180,7 @@ public class VolumeService implements VolumeDefinition {
 
             solrClient.addBean(VOLUME_CORE_NAME, volume);
             solrClient.commit(VOLUME_CORE_NAME);
-            logger.info("volume {} successfully updated", volumeDTO.getId());
+            log.info("volume {} successfully updated", volumeDTO.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to update volume", e);
         }
@@ -204,7 +208,7 @@ public class VolumeService implements VolumeDefinition {
 
             solrClient.addBean(VOLUME_CORE_NAME, volume);
             solrClient.commit(VOLUME_CORE_NAME);
-            logger.info("volume {} successfully deleted", volume.getId());
+            log.info("volume {} successfully deleted", volume.getId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to delete volume", e);
         }
@@ -260,11 +264,10 @@ public class VolumeService implements VolumeDefinition {
         List<SpecimenDTO> unnumberedSpecimensOutsideDateRange =
                 activeSpecimens.stream()
                         .filter(specimen -> !Boolean.TRUE.equals(specimen.getNumExists()))
-                        .filter(
-                                specimen ->
-                                        isOutsideDateRange(
-                                                specimen.getPublicationDate(),
-                                                editableVolumeWithSpecimensDTO.volume()))
+                        .filter(specimen ->
+                                isOutsideDateRange(
+                                        specimen.getPublicationDate(),
+                                        editableVolumeWithSpecimensDTO.volume()))
                         .toList();
         if (!unnumberedSpecimensOutsideDateRange.isEmpty()) {
             specimenService.deleteSpecimens(unnumberedSpecimensOutsideDateRange);
@@ -307,7 +310,7 @@ public class VolumeService implements VolumeDefinition {
         LocalDate dateTo = toUtcLocalDate(editableVolumeWithSpecimensDTO.volume().getDateTo());
         if (dateFrom == null || dateTo == null || dateFrom.isAfter(dateTo)) {
             throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
+                    HttpStatus.UNPROCESSABLE_CONTENT, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
         }
 
         List<SpecimenDTO> activeSpecimens =
@@ -319,27 +322,24 @@ public class VolumeService implements VolumeDefinition {
         boolean excludesActiveSpecimen =
                 Stream.concat(
                                 activeSpecimens.stream()
-                                        .filter(
-                                                specimen ->
-                                                        Boolean.TRUE.equals(specimen.getNumExists())
-                                                                && !payloadSpecimenIds.contains(
-                                                                        specimen.getId())),
+                                        .filter(specimen ->
+                                                Boolean.TRUE.equals(specimen.getNumExists())
+                                                        && !payloadSpecimenIds.contains(
+                                                                specimen.getId())),
                                 editableVolumeWithSpecimensDTO.specimens().stream()
-                                        .filter(
-                                                specimen ->
-                                                        Boolean.TRUE.equals(specimen.getNumExists())
-                                                                && specimen.getDeleted() == null))
+                                        .filter(specimen ->
+                                                Boolean.TRUE.equals(specimen.getNumExists())
+                                                        && specimen.getDeleted() == null))
                         .map(SpecimenDTO::getPublicationDate)
                         .map(this::toUtcLocalDate)
-                        .anyMatch(
-                                publicationDate ->
-                                        publicationDate == null
-                                                || publicationDate.isBefore(dateFrom)
-                                                || publicationDate.isAfter(dateTo));
+                        .anyMatch(publicationDate ->
+                                publicationDate == null
+                                        || publicationDate.isBefore(dateFrom)
+                                        || publicationDate.isAfter(dateTo));
 
         if (excludesActiveSpecimen) {
             throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
+                    HttpStatus.UNPROCESSABLE_CONTENT, "VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN");
         }
 
         return activeSpecimens;

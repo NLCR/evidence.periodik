@@ -17,6 +17,7 @@ import type {
 import {
   getDateLabel,
   getNumberLabel,
+  useSpecimenVariantLabel,
 } from '@/components/prepare-scan-modal/steps/template/utils/specimenLabels'
 import theme from '@/theme'
 import ItemVisibilityActionsMenu from './ItemVisibilityActionsMenu'
@@ -51,6 +52,10 @@ const SpecimenItemViewOnly = ({
 }: Props) => {
   const { t } = useTranslation()
   const { data: owners } = useOwnerListQuery()
+  const getVariantLabel = useSpecimenVariantLabel()
+  const sourceLabel = mainReplacement?.volume.volumeId
+    ? getVariantLabel(mainReplacement.sourceSpecimen)
+    : null
 
   if (allowVisibilityChanges && !itemPath)
     throw new Error('Cannot allow visibilityChanges without providing itemPath')
@@ -79,6 +84,9 @@ const SpecimenItemViewOnly = ({
                 ? getDateLabel(specimen.publicationDate)
                 : '-'}
               )
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {getVariantLabel(specimen)}
             </Typography>
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center">
@@ -110,11 +118,29 @@ const SpecimenItemViewOnly = ({
         </Stack>
 
         {isMainReplacement && (showHiddenTasks || mainScanVisible) && (
-          <ReplacementSourceInput
-            viewOnly
-            value={mainReplacement?.volume ?? {}}
-            onChange={noop}
-          />
+          <>
+            <ReplacementSourceInput
+              viewOnly
+              value={
+                mainReplacement?.volume.volumeId
+                  ? {
+                      ...mainReplacement.volume,
+                      mutation: null,
+                      mutationEdition: null,
+                    }
+                  : (mainReplacement?.volume ?? {})
+              }
+              onChange={noop}
+            />
+            {sourceLabel && (
+              <Typography variant="body2">
+                {t(
+                  'prepare_scan_modal.content_template.replacement_specimen_variant',
+                  { variant: sourceLabel }
+                )}
+              </Typography>
+            )}
+          </>
         )}
 
         {replacementRows.length > 0 && (
@@ -161,7 +187,8 @@ const SpecimenItemViewOnly = ({
                         )}
                       </th>
                       <th style={{ textAlign: 'left' }}>
-                        {t('common.fields.mutation')}
+                        {t('common.fields.mutation')} /{' '}
+                        {t('common.fields.mutation_mark')}
                       </th>
                       <th style={{ textAlign: 'left' }}>
                         {t('prepare_scan_modal.content_template.pages_label')}
@@ -184,7 +211,16 @@ const SpecimenItemViewOnly = ({
                               '-'}
                           </td>
                           <td>{replacement.volume.barcode || '-'}</td>
-                          <td>{replacement.volume.mutation || '-'}</td>
+                          <td>
+                            {(replacement.volume.volumeId
+                              ? getVariantLabel(replacement.sourceSpecimen)
+                              : [
+                                  replacement.volume.mutation,
+                                  replacement.volume.mutationEdition,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')) || '-'}
+                          </td>
                           <td>{replacement.pages.join(', ') || '-'}</td>
                           {allowVisibilityChanges && itemPath ? (
                             <td>

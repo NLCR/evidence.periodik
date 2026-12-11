@@ -2,6 +2,8 @@ package cz.incad.nkp.inprove.permonikexportapi.planning
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import cz.incad.nkp.inprove.permonikexportapi.calculation.MutationMarkKind
+import cz.incad.nkp.inprove.permonikexportapi.calculation.SpecimenVariant
 import cz.incad.nkp.inprove.permonikexportapi.template.LocalizedName
 import jakarta.validation.Valid
 import jakarta.validation.constraints.AssertTrue
@@ -34,8 +36,11 @@ data class MutationalEditionFilter(
     @get:AssertTrue(message = "Mutation mark must match the edition filter type")
     val isSelectionValid: Boolean
         get() =
-            mark.isNullOrBlank() ==
-                (type == PlanningEditionType.NONE || type == PlanningEditionType.UNMARKED)
+            if (type == PlanningEditionType.NONE || type == PlanningEditionType.UNMARKED) {
+                mark == null
+            } else {
+                !mark.isNullOrBlank()
+            }
 }
 
 enum class PlanningEditionType {
@@ -44,6 +49,21 @@ enum class PlanningEditionType {
     UNMARKED,
     NONE,
 }
+
+/** Uses the same exact variant in planning, source selection and projection. */
+internal fun specimenVariant(mutation: MutationFilter?, edition: MutationalEditionFilter?) =
+    SpecimenVariant(
+        mutationId = mutation?.id,
+        mark = edition?.mark,
+        markType =
+            when (edition?.type) {
+                null -> null
+                PlanningEditionType.NONE,
+                PlanningEditionType.MARK -> MutationMarkKind.MARK
+                PlanningEditionType.NUMBER -> MutationMarkKind.NUMBER
+                PlanningEditionType.UNMARKED -> MutationMarkKind.UNMARKED
+            },
+    )
 
 data class PlanningFacets(
     val mutations: List<PlanningFacet<PlanningMutation>>,
@@ -76,4 +96,6 @@ data class TemplatePlanningVolume(
     val pagesCount: Long,
     val continuesFromPreviousYear: Boolean,
     val continuesIntoNextYear: Boolean,
+    val matchingSpecimens: Int,
+    val existingSpecimens: Int,
 )

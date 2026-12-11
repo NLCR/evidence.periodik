@@ -1,19 +1,17 @@
 package cz.incad.nkp.inprove.permonikapi.volume.mapper;
 
-import tools.jackson.databind.ObjectMapper;
 import cz.incad.nkp.inprove.permonikapi.volume.dto.VolumePeriodicityDTO;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.Arrays;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 @RequiredArgsConstructor
 public class PeriodicityMapper {
 
     private final ObjectMapper objectMapper;
-
 
     @PeriodicityToList
     public List<VolumePeriodicityDTO> toList(String json) {
@@ -33,4 +31,3 @@ public class PeriodicityMapper {
         }
     }
 }
-

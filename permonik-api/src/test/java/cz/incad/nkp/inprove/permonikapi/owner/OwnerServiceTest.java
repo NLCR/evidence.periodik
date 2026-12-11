@@ -1,5 +1,8 @@
 package cz.incad.nkp.inprove.permonikapi.owner;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import cz.incad.nkp.inprove.permonikapi.AbstractSolrIntegrationTest;
 import cz.incad.nkp.inprove.permonikapi.owner.dto.CreatableOwnerDTO;
 import cz.incad.nkp.inprove.permonikapi.specimen.model.SpecimenDefinition;
@@ -7,6 +10,9 @@ import cz.incad.nkp.inprove.permonikapi.support.SolrFixtureFactory;
 import cz.incad.nkp.inprove.permonikapi.support.SolrTestSupport;
 import cz.incad.nkp.inprove.permonikapi.support.TestSecuritySupport;
 import cz.incad.nkp.inprove.permonikapi.volume.model.VolumeDefinition;
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.request.SolrQuery;
 import org.apache.solr.common.SolrInputDocument;
@@ -15,29 +21,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.Date;
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 class OwnerServiceTest extends AbstractSolrIntegrationTest {
 
-    @Autowired
-    OwnerService ownerService;
+    @Autowired OwnerService ownerService;
 
-    @Autowired
-    SolrClient solrClient;
+    @Autowired SolrClient solrClient;
 
     @BeforeEach
     void setUp() throws Exception {
         SolrTestSupport.clearCores(
-            solrClient,
-            OwnerDefinition.OWNER_CORE_NAME,
-            VolumeDefinition.VOLUME_CORE_NAME,
-            SpecimenDefinition.SPECIMEN_CORE_NAME
-        );
+                solrClient,
+                OwnerDefinition.OWNER_CORE_NAME,
+                VolumeDefinition.VOLUME_CORE_NAME,
+                SpecimenDefinition.SPECIMEN_CORE_NAME);
         TestSecuritySupport.setAuthenticationContext();
     }
 
@@ -53,10 +49,15 @@ class OwnerServiceTest extends AbstractSolrIntegrationTest {
         ownerService.createOwner(new CreatableOwnerDTO("Another Library", "ANT", "ANT001"));
         ownerService.createOwner(new CreatableOwnerDTO("Deleted Library", "DEL", "DEL001"));
 
-        List<Owner> persisted = solrClient
-            .query(OwnerDefinition.OWNER_CORE_NAME, new SolrQuery("*:*"))
-            .getBeans(Owner.class);
-        Owner deleted = persisted.stream().filter(owner -> owner.getName().equals("Deleted Library")).findFirst().orElseThrow();
+        List<Owner> persisted =
+                solrClient
+                        .query(OwnerDefinition.OWNER_CORE_NAME, new SolrQuery("*:*"))
+                        .getBeans(Owner.class);
+        Owner deleted =
+                persisted.stream()
+                        .filter(owner -> owner.getName().equals("Deleted Library"))
+                        .findFirst()
+                        .orElseThrow();
         deleted.setDeleted(new Date());
         deleted.setDeletedBy(TestSecuritySupport.TEST_USER_ID);
         solrClient.addBean(OwnerDefinition.OWNER_CORE_NAME, deleted);
@@ -64,7 +65,8 @@ class OwnerServiceTest extends AbstractSolrIntegrationTest {
 
         List<Owner> owners = ownerService.getOwners();
         assertThat(owners).hasSize(2);
-        assertThat(owners).extracting(Owner::getName)
+        assertThat(owners)
+                .extracting(Owner::getName)
                 .containsExactlyInAnyOrder("Active Library", "Another Library");
     }
 
@@ -87,7 +89,8 @@ class OwnerServiceTest extends AbstractSolrIntegrationTest {
         ownerService.createOwner(new CreatableOwnerDTO("First Library", "DUP", "DUP001"));
 
         assertThatThrownBy(() ->
-                ownerService.createOwner(new CreatableOwnerDTO("Second Library", "DUP", "DUP002")))
+                        ownerService.createOwner(
+                                new CreatableOwnerDTO("Second Library", "DUP", "DUP002")))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("already exists");
     }
@@ -98,7 +101,8 @@ class OwnerServiceTest extends AbstractSolrIntegrationTest {
         ownerService.createOwner(new CreatableOwnerDTO("First Library", "FIR", "SIG001"));
 
         assertThatThrownBy(() ->
-                ownerService.createOwner(new CreatableOwnerDTO("Second Library", "SEC", "SIG001")))
+                        ownerService.createOwner(
+                                new CreatableOwnerDTO("Second Library", "SEC", "SIG001")))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("already exists");
     }
@@ -127,12 +131,24 @@ class OwnerServiceTest extends AbstractSolrIntegrationTest {
         Owner existing = ownerService.getOwners().getFirst();
 
         String volumeId = UUID.randomUUID().toString();
-        SolrInputDocument volumeDoc = SolrFixtureFactory.volumeForOwner(volumeId, existing.getId(), existing.getName(), existing.getShorthand(), existing.getSigla());
+        SolrInputDocument volumeDoc =
+                SolrFixtureFactory.volumeForOwner(
+                        volumeId,
+                        existing.getId(),
+                        existing.getName(),
+                        existing.getShorthand(),
+                        existing.getSigla());
         solrClient.add(VolumeDefinition.VOLUME_CORE_NAME, volumeDoc);
         solrClient.commit(VolumeDefinition.VOLUME_CORE_NAME);
 
         String specimenId = UUID.randomUUID().toString();
-        SolrInputDocument specimenDoc = SolrFixtureFactory.specimenForOwner(specimenId, existing.getId(), existing.getName(), existing.getShorthand(), existing.getSigla());
+        SolrInputDocument specimenDoc =
+                SolrFixtureFactory.specimenForOwner(
+                        specimenId,
+                        existing.getId(),
+                        existing.getName(),
+                        existing.getShorthand(),
+                        existing.getSigla());
         solrClient.add(SpecimenDefinition.SPECIMEN_CORE_NAME, specimenDoc);
         solrClient.commit(SpecimenDefinition.SPECIMEN_CORE_NAME);
 
@@ -141,23 +157,53 @@ class OwnerServiceTest extends AbstractSolrIntegrationTest {
         existing.setSigla("UPD001");
         ownerService.updateOwner(existing.getId(), existing);
 
-        var volumeResponse = solrClient.query(
-            VolumeDefinition.VOLUME_CORE_NAME,
-            new SolrQuery(VolumeDefinition.ID_FIELD + ":\"" + volumeId + "\"")
-        );
+        var volumeResponse =
+                solrClient.query(
+                        VolumeDefinition.VOLUME_CORE_NAME,
+                        new SolrQuery(VolumeDefinition.ID_FIELD + ":\"" + volumeId + "\""));
         assertThat(volumeResponse.getResults()).hasSize(1);
-        assertThat(volumeResponse.getResults().getFirst().getFieldValue(VolumeDefinition.OWNER_NAME_FIELD)).isEqualTo("Updated Name");
-        assertThat(volumeResponse.getResults().getFirst().getFieldValue(VolumeDefinition.OWNER_SHORTHAND_FIELD)).isEqualTo("UPD");
-        assertThat(volumeResponse.getResults().getFirst().getFieldValue(VolumeDefinition.OWNER_SIGLA_FIELD)).isEqualTo("UPD001");
+        assertThat(
+                        volumeResponse
+                                .getResults()
+                                .getFirst()
+                                .getFieldValue(VolumeDefinition.OWNER_NAME_FIELD))
+                .isEqualTo("Updated Name");
+        assertThat(
+                        volumeResponse
+                                .getResults()
+                                .getFirst()
+                                .getFieldValue(VolumeDefinition.OWNER_SHORTHAND_FIELD))
+                .isEqualTo("UPD");
+        assertThat(
+                        volumeResponse
+                                .getResults()
+                                .getFirst()
+                                .getFieldValue(VolumeDefinition.OWNER_SIGLA_FIELD))
+                .isEqualTo("UPD001");
 
-        var specimenResponse = solrClient.query(
-            SpecimenDefinition.SPECIMEN_CORE_NAME,
-            new SolrQuery(SpecimenDefinition.ID_FIELD + ":\"" + specimenId + "\"")
-        );
+        var specimenResponse =
+                solrClient.query(
+                        SpecimenDefinition.SPECIMEN_CORE_NAME,
+                        new SolrQuery(SpecimenDefinition.ID_FIELD + ":\"" + specimenId + "\""));
         assertThat(specimenResponse.getResults()).hasSize(1);
-        assertThat(specimenResponse.getResults().getFirst().getFieldValue(SpecimenDefinition.OWNER_NAME_FIELD)).isEqualTo("Updated Name");
-        assertThat(specimenResponse.getResults().getFirst().getFieldValue(SpecimenDefinition.OWNER_SHORTHAND_FIELD)).isEqualTo("UPD");
-        assertThat(specimenResponse.getResults().getFirst().getFieldValue(SpecimenDefinition.OWNER_SIGLA_FIELD)).isEqualTo("UPD001");
+        assertThat(
+                        specimenResponse
+                                .getResults()
+                                .getFirst()
+                                .getFieldValue(SpecimenDefinition.OWNER_NAME_FIELD))
+                .isEqualTo("Updated Name");
+        assertThat(
+                        specimenResponse
+                                .getResults()
+                                .getFirst()
+                                .getFieldValue(SpecimenDefinition.OWNER_SHORTHAND_FIELD))
+                .isEqualTo("UPD");
+        assertThat(
+                        specimenResponse
+                                .getResults()
+                                .getFirst()
+                                .getFieldValue(SpecimenDefinition.OWNER_SIGLA_FIELD))
+                .isEqualTo("UPD001");
     }
 
     @Test
@@ -172,5 +218,4 @@ class OwnerServiceTest extends AbstractSolrIntegrationTest {
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("not found");
     }
-
 }

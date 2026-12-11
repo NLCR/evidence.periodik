@@ -1,10 +1,9 @@
 package cz.incad.nkp.inprove.permonikapi.specimen.dto;
 
 import cz.incad.nkp.inprove.permonikapi.common.mutationMark.MutationMark;
-import lombok.*;
-
 import java.util.Date;
 import java.util.List;
+import lombok.*;
 
 @NoArgsConstructor
 @AllArgsConstructor

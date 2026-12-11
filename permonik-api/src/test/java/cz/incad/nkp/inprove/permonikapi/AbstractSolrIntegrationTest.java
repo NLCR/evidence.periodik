@@ -8,11 +8,10 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import javax.xml.parsers.DocumentBuilderFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.solr.client.solrj.impl.HttpJdkSolrClient;
 import org.apache.solr.client.solrj.request.CollectionAdminRequest;
 import org.apache.solr.client.solrj.request.ConfigSetAdminRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
@@ -26,6 +25,7 @@ import org.w3c.dom.NodeList;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Slf4j
 public abstract class AbstractSolrIntegrationTest {
 
     // analysis-extras module enables ICUCollationField (icu_cs_sort) used in production schemas
@@ -35,7 +35,6 @@ public abstract class AbstractSolrIntegrationTest {
                     .withCreateContainerCmdModifier(
                             command -> command.withCmd("solr", "start", "-f", "--cloud"))
                     .withEnv("SOLR_MODULES", "analysis-extras");
-    private static final Logger log = LoggerFactory.getLogger(AbstractSolrIntegrationTest.class);
     private static final List<String> CORES =
             List.of("owner", "edition", "mutation", "metatitle", "volume", "specimen");
 
@@ -81,17 +80,16 @@ public abstract class AbstractSolrIntegrationTest {
         try (var zos = new ZipOutputStream(Files.newOutputStream(zipFile));
                 var paths = Files.walk(confDir)) {
             paths.filter(p -> !Files.isDirectory(p))
-                    .forEach(
-                            file -> {
-                                String entryName = confDir.relativize(file).toString();
-                                try {
-                                    zos.putNextEntry(new ZipEntry(entryName));
-                                    Files.copy(file, zos);
-                                    zos.closeEntry();
-                                } catch (IOException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            });
+                    .forEach(file -> {
+                        String entryName = confDir.relativize(file).toString();
+                        try {
+                            zos.putNextEntry(new ZipEntry(entryName));
+                            Files.copy(file, zos);
+                            zos.closeEntry();
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
         }
         return zipFile;
     }

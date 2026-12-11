@@ -11,6 +11,7 @@ plugins {
 
 group = 'cz.incad.nkp.inprove'
 version = '0.0.1'
+def versions = rootProject.ext.versions
 
 java {
     toolchain {
@@ -48,8 +49,6 @@ pmd {
 }
 
 spotless {
-    ratchetFrom('origin/main')
-
     java {
         target('src/**/*.java')
         googleJavaFormat(versions.googleJavaFormat).aosp()
@@ -78,10 +77,13 @@ dependencies {
 
     // SOLR
     implementation "org.apache.solr:solr-solrj:${versions.solrj}"
+    implementation 'com.google.guava:guava'
 
     // LOMBOK
     compileOnly "org.projectlombok:lombok:${versions.lombok}"
     annotationProcessor "org.projectlombok:lombok:${versions.lombok}"
+    testCompileOnly "org.projectlombok:lombok:${versions.lombok}"
+    testAnnotationProcessor "org.projectlombok:lombok:${versions.lombok}"
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
     // MAPSTRUCT

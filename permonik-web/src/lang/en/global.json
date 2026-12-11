@@ -11,6 +11,7 @@
     "mutations": "mutations"
   },
   "common": {
+    "matching_specimens": "Matching issues out of all existing issues",
     "unmarked": "Unmarked",
     "all": "All",
     "error_occurred_when_loading_data": "An error occurred while loading data",
@@ -84,6 +85,8 @@
       "damaged_pages": "Damaged pages"
     },
     "content_volumes": {
+      "select_mutation": "Select a mutation",
+      "select_mutational_edition": "Select a mutational edition",
       "primary_fill_index": "Primary volume fill index:",
       "result_fill_index": "Resulting volume fill index:",
       "keep_title": "In replacement volumes, keep:",
@@ -93,6 +96,8 @@
       "add_replacement_source_button": "Add replacement source"
     },
     "content_template": {
+      "outside_selected_variant": "Outside the selected variant",
+      "replacement_specimen_variant": "Replacement issue: {{variant}}",
       "no_items": "No items are available for the selected filter.",
       "no_template": "No template is available for this volume.",
       "preview_dialog_title": "Template preview",
@@ -256,6 +261,13 @@
   },
   "specimens_overview": {
     "meta_title_not_found": "This meta title was not found",
+    "sort_expired": "The sorted results have expired. Reload the table.",
+    "sort_label": "Sort order",
+    "sort_default": "Default: by publication date",
+    "sort_clear": "Clear sorting",
+    "sort_ascending": "ascending",
+    "sort_descending": "descending",
+    "sort_too_many": "Too many issues to sort. Narrow the results using the filters.",
     "specimens_not_found": "No results can be displayed for the given search. Please adjust your search parameters",
     "switch_to_table": "Switch to table",
     "date": "Date",
@@ -353,6 +365,8 @@
       "Sunday": "Sunday"
     },
     "volume_description": "Detailed volume description",
+    "presence_editors": "Editing this volume: {{names}}",
+    "presence_viewers": "Viewers: {{count}}",
     "date": "Date",
     "missing_number": "Missing issue No.",
     "missing_number_short": "Missing<br />issue No.",

@@ -19,11 +19,14 @@ interface TemplateService {
     /** Soft-deletes the active template for a primary volume. */
     fun delete(volumeId: String)
 
+    /** Lists the variants of existing numbers in the primary volume. */
+    fun replacementVariants(volumeId: String): ReplacementVariantOptions
+
     /** Finds ordered replacement volume candidates for the unresolved template issues. */
     fun replacementCandidates(
         volumeId: String,
         query: ReplacementCandidateQuery,
-    ): List<ReplacementSource>
+    ): List<ReplacementCandidate>
 
     /** Calculates the combined fill index for the selected replacement volumes. */
     fun fillIndex(volumeId: String, query: FillIndexQuery): Int

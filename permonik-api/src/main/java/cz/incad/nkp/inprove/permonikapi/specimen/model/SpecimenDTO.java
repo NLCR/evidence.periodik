@@ -2,10 +2,9 @@ package cz.incad.nkp.inprove.permonikapi.specimen.model;
 
 import cz.incad.nkp.inprove.permonikapi.audit.Auditable;
 import cz.incad.nkp.inprove.permonikapi.common.mutationMark.MutationMark;
-import lombok.*;
-
 import java.util.Date;
 import java.util.List;
+import lombok.*;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -19,8 +18,12 @@ public class SpecimenDTO extends Auditable {
     private Boolean numExists;
     private Boolean numMissing;
     private List<String> damageTypes;
-    private List<Integer> damagedPages; // stored by real pages, so first page = 1, second page = 2 etc. Starting from 1, not 0
-    private List<Integer> missingPages; // stored by real pages, so first page = 1, second page = 2 etc. Starting from 1, not 0
+    private List<Integer>
+            damagedPages; // stored by real pages, so first page = 1, second page = 2 etc. Starting
+    // from 1, not 0
+    private List<Integer>
+            missingPages; // stored by real pages, so first page = 1, second page = 2 etc. Starting
+    // from 1, not 0
     private String note;
     private String name;
     private String subName;

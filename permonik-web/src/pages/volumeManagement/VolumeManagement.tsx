@@ -17,7 +17,11 @@ import {
   useVolumeManagementStore,
 } from '@/slices/useVolumeManagementStore'
 import InputData from './components/inputData/InputData'
-import { InputDataEditabilityContextProvider } from './components/inputData/InputDataEditabilityContextProvider'
+import {
+  InputDataEditabilityContextProvider,
+  useInputDataEditabilityContext,
+} from './components/inputData/InputDataEditabilityContextProvider'
+import VolumePresence from '@/components/VolumePresence'
 import SpecimensActions from './components/SpecimensActions'
 import useVolumeManagementActions from '../../hooks/useVolumeManagementActions'
 import { useGridApiRef } from '@mui/x-data-grid-pro'
@@ -27,6 +31,23 @@ import { EditableVolumeSchema, type TEditableVolume } from '@/schema/volume'
 
 type TVolumeManagementProps = {
   duplicated?: boolean
+}
+
+const ManagedVolumePresence = ({
+  volumeId,
+  userId,
+}: {
+  volumeId: string
+  userId: string
+}) => {
+  const { disabled, locked } = useInputDataEditabilityContext()
+  return (
+    <VolumePresence
+      volumeId={volumeId}
+      userId={userId}
+      editing={!disabled && !locked}
+    />
+  )
 }
 
 const VolumeManagement: FC<TVolumeManagementProps> = ({
@@ -143,11 +164,13 @@ const VolumeManagement: FC<TVolumeManagementProps> = ({
 
   return (
     <InputDataEditabilityContextProvider
+      key={volumeId}
       me={me}
       volume={volume}
       volumeId={volumeId}
       locked={!!volumeId}
     >
+      {volumeId && <ManagedVolumePresence volumeId={volumeId} userId={me.id} />}
       <Box
         sx={{
           display: 'flex',

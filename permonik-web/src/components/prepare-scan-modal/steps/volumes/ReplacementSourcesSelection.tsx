@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import DeleteIcon from '@mui/icons-material/Delete'
 import Loader from '../../../Loader'
 import ShowError from '../../../ShowError'
-import { useReplacementSourceCandidatesQuery } from '@/api/replacementSourceCandidates'
+import { type useReplacementSourceCandidatesQuery } from '@/api/replacementSourceCandidates'
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 import {
   createEmptyReplacementSource,
@@ -15,15 +15,20 @@ import ReplacementSourceSelectionInput from './ReplacementSourceSelectionInput'
 import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
 
-const ReplacementSourcesSelection = ({ volumeId }: { volumeId: string }) => {
+type Props = {
+  volumeId: string
+  selectedVariantLabel: string
+  candidatesQuery: ReturnType<typeof useReplacementSourceCandidatesQuery>
+}
+
+const ReplacementSourcesSelection = ({
+  volumeId,
+  selectedVariantLabel,
+  candidatesQuery,
+}: Props) => {
   const { t } = useTranslation()
   const { control } = useFormContext<TScanTemplateSettings>()
 
-  const issues = useWatch({ control, name: 'issues' })
-  const replacementSourcesParameters = useWatch({
-    control,
-    name: 'replacementSourcesParameters',
-  })
   const replacementSources = useWatch({ control, name: 'replacementSources' })
   const { fields, append, replace } = useFieldArray({
     control,
@@ -35,11 +40,7 @@ const ReplacementSourcesSelection = ({ volumeId }: { volumeId: string }) => {
     data: validReplacementSourceCandidates,
     isPending: validReplacementSourceCandidatesPending,
     isError: validReplacementSourceCandidatesError,
-  } = useReplacementSourceCandidatesQuery(volumeId, {
-    issues,
-    replacementSourcesParameters,
-    replacementSources: [],
-  })
+  } = candidatesQuery
 
   const buildReplacementSource = (priority: number): TReplacementSource => ({
     ...createEmptyReplacementSource(),
@@ -69,7 +70,7 @@ const ReplacementSourcesSelection = ({ volumeId }: { volumeId: string }) => {
 
     const validVolumeIds = new Set(
       validReplacementSourceCandidates
-        .map((candidate) => candidate.volumeId)
+        .map((candidate) => candidate.source.volumeId)
         .filter((volumeId): volumeId is string => !!volumeId)
     )
     const nextSources = replacementSources.map((source) =>
@@ -115,6 +116,7 @@ const ReplacementSourcesSelection = ({ volumeId }: { volumeId: string }) => {
             <ReplacementSourceSelectionInput
               volumeId={volumeId}
               index={index}
+              selectedVariantLabel={selectedVariantLabel}
             />
           </Box>
           <Box flexGrow={0}>

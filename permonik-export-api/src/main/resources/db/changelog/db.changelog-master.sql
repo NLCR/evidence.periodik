@@ -24,3 +24,20 @@ CREATE UNIQUE INDEX uq_export_template_active_volume
 
 --changeset permonik:2
 ALTER TABLE export_template ALTER COLUMN id SET DEFAULT uuidv7();
+
+--changeset permonik:3
+-- Legacy flags used the saved primary volume designation as the search criteria.
+UPDATE export_template
+SET content = jsonb_set(content, '{replacementSourcesParameters}',
+    (content->'replacementSourcesParameters') || jsonb_build_object(
+        'mutation', CASE WHEN content #>> '{replacementSourcesParameters,mutation}' = 'true'
+            THEN jsonb_build_object('id', content #>> '{primaryVolume,mutationId}') END,
+        'mutationalEdition', CASE WHEN content #>> '{replacementSourcesParameters,mutationalEdition}' = 'true'
+            THEN jsonb_build_object(
+                'mark', CASE WHEN content #>> '{primaryVolume,mutationMark,type}' <> 'UNMARKED'
+                    THEN NULLIF(content #>> '{primaryVolume,mutationMark,mark}', '') END,
+                'type', CASE WHEN content #>> '{primaryVolume,mutationMark,type}' = 'MARK'
+                            AND NULLIF(content #>> '{primaryVolume,mutationMark,mark}', '') IS NULL
+                    THEN 'NONE' ELSE content #>> '{primaryVolume,mutationMark,type}' END) END))
+WHERE jsonb_typeof(content #> '{replacementSourcesParameters,mutation}') = 'boolean'
+   OR jsonb_typeof(content #> '{replacementSourcesParameters,mutationalEdition}') = 'boolean';
