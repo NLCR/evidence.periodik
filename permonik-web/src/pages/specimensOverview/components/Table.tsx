@@ -28,7 +28,7 @@ import DuplicateVolumeButton from '../../../components/DuplicateVolumeButton'
 import { useVolumeTemplateStates } from './useVolumeTemplateStates'
 import { hasPermission } from '@/schema/user'
 import OwnerVolumesCell from './OwnerVolumesCell'
-import SpecimenSortToolbar from './SpecimenSortToolbar'
+import SpecimenColumnMenu from './SpecimenColumnMenu'
 import {
   useGroupedSpecimenRows,
   type GroupedRow,
@@ -204,8 +204,7 @@ const Table: FC<Props> = ({ metaTitle }) => {
           return ''
         }}
         disableColumnFilter
-        showToolbar
-        slots={{ toolbar: SpecimenSortToolbar }}
+        slots={{ columnMenu: SpecimenColumnMenu }}
         sortingMode="server"
         multipleColumnsSortingMode="always"
         sortModel={sorting ?? noSort}

@@ -263,11 +263,7 @@
   "specimens_overview": {
     "meta_title_not_found": "Tento metatitul nebyl nalezen",
     "sort_expired": "Platnost řazení vypršela. Načtěte tabulku znovu.",
-    "sort_label": "Řazení",
-    "sort_default": "Výchozí: podle data vydání",
-    "sort_clear": "Zrušit řazení",
-    "sort_ascending": "vzestupně",
-    "sort_descending": "sestupně",
+    "sort_clear": "Zrušit veškeré řazení",
     "sort_too_many": "Pro seřazení je nalezeno příliš mnoho čísel. Zužte výběr pomocí filtrů.",
     "specimens_not_found": "Pro dané vyhledávání nelze zobrazit žádné výsledky. Prosím, upravte parametry vyhledávání",
     "switch_to_table": "Přepnout na tabulku",
