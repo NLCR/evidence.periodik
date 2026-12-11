@@ -14,8 +14,6 @@ import { useOwnerListQuery } from '../../../api/owner'
 import { useSpecimenListQuery } from '../../../api/specimen'
 import { type TSpecimenOverview } from '../../../schema/specimen'
 import { getMutationMarkLabel } from '../../../utils/mutationMark'
-import { toast } from 'react-toastify'
-import { HTTPError } from 'ky'
 import VolumeStatsModalContent from '../../../components/VolumeStatsModalContent'
 import ModalContainer from '../../../components/ModalContainer'
 import { useLanguageCode } from '../../../hooks/useLanguageCode'
@@ -177,17 +175,7 @@ const Table: FC<Props> = ({ metaTitle }) => {
   ])
 
   const loadNextPage = () => {
-    void fetchNextPage({ cancelRefetch: false }).then((result) => {
-      if (
-        result.isFetchNextPageError &&
-        !(
-          result.error instanceof HTTPError &&
-          result.error.response.status === 410
-        )
-      ) {
-        toast.error(t('common.error_occurred_somewhere'))
-      }
-    })
+    void fetchNextPage({ cancelRefetch: false })
   }
 
   return (

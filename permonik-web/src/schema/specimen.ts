@@ -51,6 +51,7 @@ export const SpecimenSchema = AuditableSchema.extend({
 
 const SpecimenOverviewSchema = z.object({
   id: z.string().length(36),
+  groupKey: z.string(),
   volumeId: z.string().length(36),
   barCode: z.string(),
   ownerId: z.string().length(36),

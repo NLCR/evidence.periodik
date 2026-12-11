@@ -276,8 +276,7 @@ public class SpecimenTableSorting {
         throw new SolrServerException("Missing Solr specimen version");
     }
 
-    /** Keep the exact key used by useGroupedSpecimenRows, including displayed mutation marks. */
-    private static RowKey rowKey(Specimen specimen) {
+    static RowKey rowKey(Specimen specimen) {
         var date = specimen.getPublicationDate().toInstant().atZone(ZoneOffset.UTC).toLocalDate();
         String mark = specimen.getMutationMark();
         String description = specimen.getMutationMarkDescription();
@@ -414,7 +413,7 @@ public class SpecimenTableSorting {
 
     private record Member(String id, long version) {}
 
-    private record RowKey(
+    record RowKey(
             LocalDate date,
             String mutation,
             String name,

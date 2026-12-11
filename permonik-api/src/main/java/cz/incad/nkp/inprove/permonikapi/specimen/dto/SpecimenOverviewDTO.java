@@ -13,6 +13,7 @@ import lombok.*;
 @Getter
 public class SpecimenOverviewDTO {
     private String id; // UUID
+    private String groupKey;
     private String volumeId;
     private String barCode;
     private String ownerId; // UUID of owner
