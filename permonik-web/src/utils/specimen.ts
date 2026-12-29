@@ -1,4 +1,5 @@
 import type { TVolume } from '../schema/volume'
+import dayjs from 'dayjs'
 import { v4 as uuid } from 'uuid'
 import { type TEdition } from '../schema/edition'
 import { copyAuditable } from '../schema/common'
@@ -38,11 +39,13 @@ export const canUseAttachmentOnDate = ({
   const attachmentEditions = editions.filter(
     (e) => e.isAttachment || e.isPeriodicAttachment
   )
+  const publicationDay = dayjs(publicationDate)
 
   return specimens.some((specimen) => {
     if (!specimen.numExists) return false
     if (candidateRowId && specimen.id === candidateRowId) return false
-    if (specimen.publicationDate !== publicationDate) return false
+    if (!publicationDay.isSame(dayjs(specimen.publicationDate), 'day'))
+      return false
 
     return !isAttachmentSpecimen(specimen, attachmentEditions)
   })
@@ -67,7 +70,7 @@ export const canDeleteSpecimen = ({
     return true
   }
 
-  const publicationDay = candidateRow.publicationDate
+  const publicationDay = dayjs(candidateRow.publicationDate)
   const specimensOnSameDay = specimens.filter((specimen) => {
     if (
       specimen.deleted ||
@@ -77,7 +80,7 @@ export const canDeleteSpecimen = ({
       return false
     }
 
-    return specimen.publicationDate === publicationDay
+    return publicationDay.isSame(dayjs(specimen.publicationDate), 'day')
   })
 
   const hasRegularIssue = specimensOnSameDay.some(
