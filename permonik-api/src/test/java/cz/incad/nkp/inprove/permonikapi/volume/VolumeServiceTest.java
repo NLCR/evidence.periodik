@@ -62,6 +62,31 @@ class VolumeServiceTest extends AbstractSolrIntegrationTest {
     }
 
     @Test
+    void createVolumeWithSpecimens_rejectsDuplicateBarcodeWithConflict() throws Exception {
+        String barcode = "BAR-DUPLICATE";
+        String existingId = UUID.randomUUID().toString();
+        var existing =
+                VolumeSpecimenDtoFactory.editableVolume(
+                        existingId,
+                        barcode,
+                        List.of(
+                                VolumeSpecimenDtoFactory.specimenDto(
+                                        UUID.randomUUID().toString(), existingId, "1")));
+        var duplicate =
+                VolumeSpecimenDtoFactory.editableVolume(
+                        UUID.randomUUID().toString(), barcode, List.of());
+        volumeService.createVolumeWithSpecimens(existing);
+
+        assertThatThrownBy(() -> volumeService.createVolumeWithSpecimens(duplicate))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        e -> {
+                            assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                            assertThat(e.getReason()).isEqualTo("VOLUME_BARCODE_ALREADY_EXISTS");
+                        });
+    }
+
+    @Test
     // Verifies create flow writes both volume and specimen and resolves reference names.
     void createVolumeWithSpecimens_createsBothAndResolvesReferenceNames() throws Exception {
         String volumeId = UUID.randomUUID().toString();

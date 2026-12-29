@@ -336,6 +336,7 @@
     "first_number": "Prvé číslo",
     "date_to": "Dátum do",
     "date_range_excludes_active_specimen": "Dátum od nesmie byť po dátume do a rozsah zväzku musí obsahovať dátumy všetkých aktívnych exemplárov.",
+    "barcode_already_exists": "Zväzok s týmto čiarovým kódom už existuje.",
     "last_number": "Posledné číslo",
     "note": "Poznámka",
     "unlock_edit": "Odomknúť úpravy",

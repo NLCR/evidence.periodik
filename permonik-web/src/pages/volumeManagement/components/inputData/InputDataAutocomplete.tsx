@@ -20,12 +20,13 @@ const InputDataAutocomplete = ({ name, options, ...props }: Props) => {
       render={({ field }) => (
         <Autocomplete
           freeSolo
+          autoSelect
           options={options}
           disabled={disabled || locked || props.disabled}
           size="small"
           sx={{ minWidth: '200px' }}
           value={field.value ?? ''}
-          onChange={(_, newValue) => field.onChange(newValue)}
+          onChange={(_, newValue) => field.onChange(newValue ?? '')}
           renderInput={(params) => (
             <TextField {...params} label="" onBlur={field.onBlur} />
           )}

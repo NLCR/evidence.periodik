@@ -335,6 +335,7 @@
     "first_number": "First issue No.",
     "date_to": "Date to",
     "date_range_excludes_active_specimen": "The start date must not be after the end date, and the volume date range must include all active specimens.",
+    "barcode_already_exists": "A volume with this barcode already exists.",
     "last_number": "Last issue No.",
     "note": "Note",
     "unlock_edit": "Unlock editing",

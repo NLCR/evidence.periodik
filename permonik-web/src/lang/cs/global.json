@@ -336,6 +336,7 @@
     "first_number": "První číslo",
     "date_to": "Datum do",
     "date_range_excludes_active_specimen": "Datum od nesmí být po datu do a rozsah svazku musí obsahovat data všech aktivních exemplářů.",
+    "barcode_already_exists": "Svazek s tímto čárovým kódem už existuje.",
     "last_number": "Poslední číslo",
     "note": "Poznámka",
     "unlock_edit": "Odemknout editaci",

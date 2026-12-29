@@ -9,6 +9,10 @@ export const mapApiError = (
     return i18next.t('common.session_expired')
   }
 
+  if (status === 409 && message === 'VOLUME_BARCODE_ALREADY_EXISTS') {
+    return i18next.t('volume_overview.barcode_already_exists')
+  }
+
   if (
     status === 422 &&
     message === 'VOLUME_DATE_RANGE_EXCLUDES_ACTIVE_SPECIMEN'
