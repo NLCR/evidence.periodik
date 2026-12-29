@@ -14,7 +14,6 @@ import IconButton from '@mui/material/IconButton'
 import EditIcon from '@mui/icons-material/Edit'
 
 function createArrayOfNumbers(n: number): number[] {
-  // TODO: when changing pagesCount, watch for damaged and missing pages with number larger then pagesCount and delete them
   return Array.from({ length: n }, (_, i) => i + 1)
 }
 

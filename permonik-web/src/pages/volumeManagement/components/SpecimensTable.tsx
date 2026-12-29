@@ -38,6 +38,7 @@ import {
   canUseAttachmentOnDate,
   checkAttachmentChange,
   filterSpecimen,
+  setSpecimenPagesCount,
 } from '@/utils/specimen'
 import { validate as uuidValidate } from 'uuid'
 import TableHeader from './TableHeader'
@@ -588,6 +589,7 @@ const Table: FC<TableProps> = ({ apiRef, mutations, editions }) => {
       },
       {
         field: 'pagesCount',
+        valueSetter: setSpecimenPagesCount,
         headerName: t('volume_overview.pages_count'),
         renderHeader: () => (
           <Tooltip title={t('volume_overview.pages_count')}>

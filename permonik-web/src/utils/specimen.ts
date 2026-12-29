@@ -93,6 +93,27 @@ export const canDeleteSpecimen = ({
   return hasRegularIssue || !hasAttachmentIssue
 }
 
+const normalizePagesCount = (value: string | number) =>
+  Number(value.toString().replace(/\D/g, '').trim())
+
+export const setSpecimenPagesCount = (
+  value: string | number,
+  specimen: TEditableSpecimen
+): TEditableSpecimen => {
+  const pagesCount = normalizePagesCount(value)
+  if (pagesCount === specimen.pagesCount) return specimen
+  if (pagesCount <= 0 || pagesCount >= specimen.pagesCount) {
+    return { ...specimen, pagesCount }
+  }
+
+  return {
+    ...specimen,
+    pagesCount,
+    missingPages: specimen.missingPages.filter((page) => page <= pagesCount),
+    damagedPages: specimen.damagedPages.filter((page) => page <= pagesCount),
+  }
+}
+
 export const filterSpecimen = (
   specimen: TEditableSpecimen
 ): TEditableSpecimen => {
@@ -114,9 +135,7 @@ export const filterSpecimen = (
     publicationDate: specimen.publicationDate,
     number: specimen.number.trim(),
     attachmentNumber: specimen.attachmentNumber.trim(),
-    pagesCount: Number(
-      specimen.pagesCount.toString().replace(/\D/g, '').trim()
-    ),
+    pagesCount: normalizePagesCount(specimen.pagesCount),
     isAttachment: specimen.isAttachment,
     duplicated: specimen.duplicated,
   }
